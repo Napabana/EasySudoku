@@ -242,7 +242,7 @@ def find_naked_pair(grid: list[list[int]]) -> Optional[dict]:
                     cell_cands = candidates.get((i, j), set())
                     remaining = cell_cands - eliminated
 
-                    if len(remaining) == 1:
+                    if len(remaining) == 1 and cell_cands & eliminated:
                         val = remaining.pop()
                         return _format_step(
                             i, j, val,
@@ -265,7 +265,7 @@ def find_naked_pair(grid: list[list[int]]) -> Optional[dict]:
                             [{
                                 "row": i,
                                 "col": j,
-                                "removed": sorted(eliminated),
+                                "removed": sorted(cell_cands & eliminated),
                                 "reason_key": "deduction.nakedPairRemoval",
                                 "reason_params": {
                                     "pair_cell_a": f"R{r1 + 1}C{c1 + 1}",

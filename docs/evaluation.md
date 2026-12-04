@@ -57,3 +57,8 @@ The final audit must record real outcomes for:
 The Python/API/TypeScript/Vue/Playwright checks and the final two production frontend-policy behaviors passed in the recorded checkout. GitHub Actions run 29636708583 subsequently verified the full production image build, running-container Docker health, `/health`, and `/` on a clean runner. The two local Docker attempts were stopped after Docker Hub base-image downloads remained extremely slow (approximately 15 minutes and 7 minutes without completing), so no local Docker pass is claimed.
 
 The container result comes from the successful CI run, not from the earlier static Dockerfile check. It is scoped to implementation commit `915a61c`; later documentation and repository-hygiene commits do not change the Dockerfile, CI workflow, or runtime code covered by that result. The current branch's Actions status should still be checked before final submission.
+
+## Tutor and MCP
+See [repeatable teaching cases](tutor-cases.md), test_core.py and test_mcp.py. The STDIO test runs the installed CLI outside the source directory. Model behavior and standalone Vision accuracy require separate observation.
+
+For the 0.3.0 release, see [the current acceptance record](IMPLEMENTATION_STATUS.md). The preceding Build Week matrix is historical.

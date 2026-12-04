@@ -7,7 +7,7 @@
     "dev": "vite --host 127.0.0.1 --port 5173",
     "build": "vue-tsc --noEmit && vite build",
     "type-check": "vue-tsc --noEmit",
-    "test:smoke:install": "playwright install chromium",
+    "test:smoke:install": "playwright install --no-shell chromium",
     "test:smoke:deps": "playwright install-deps chromium",
     "test:smoke": "playwright test",
     "preview": "vite preview --host 127.0.0.1 --port 4173"

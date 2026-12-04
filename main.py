@@ -10,9 +10,9 @@ from typing import Literal, Optional
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictInt
 
-from smt_engine import get_cell_candidates, get_next_logical_step, solve_full
+from sudoku_core import get_candidates, get_next_step, solve_grid
 from vision import image_to_grid
 
 
@@ -68,8 +68,8 @@ def _public_version(value: str, fallback: str) -> str:
 
 ALLOW_LEGACY_FRONTEND = _env_flag("ALLOW_LEGACY_FRONTEND")
 MAX_UPLOAD_BYTES = _positive_int_env("MAX_UPLOAD_BYTES", 10 * 1024 * 1024)
-APP_VERSION = _public_version(os.getenv("APP_VERSION", "0.2.0"), "0.2.0")
-_git_commit = os.getenv("GIT_COMMIT", "").strip()
+APP_VERSION = _public_version(os.getenv("APP_VERSION", "0.3.0"), "0.3.0")
+_git_commit = (os.getenv("GIT_COMMIT") or os.getenv("RENDER_GIT_COMMIT", "")).strip()
 GIT_COMMIT = _git_commit if re.fullmatch(r"[0-9a-fA-F]{7,40}", _git_commit) else None
 
 app = FastAPI(title="EasySudoku", version=APP_VERSION)
@@ -82,13 +82,12 @@ if FRONTEND_ASSETS.is_dir():
 
 
 class GridRequest(BaseModel):
-    grid: list[list[int]]
+    grid: list[list[StrictInt]]
 
 
-class HintCellRequest(BaseModel):
-    grid: list[list[int]]
-    row: int
-    col: int
+class HintCellRequest(GridRequest):
+    row: StrictInt
+    col: StrictInt
 
 
 class TargetCell(BaseModel):
@@ -121,7 +120,7 @@ class StepResponse(BaseModel):
     value: int
     explanation: str
     eliminations: list[str]
-    updated_grid: list[list[int]]
+    updated_grid: list[list[StrictInt]]
     step: Optional[StructuredStep] = None
     board: Optional[list[list[int]]] = None
     candidates: Optional[list] = None
@@ -217,18 +216,28 @@ async def upload_image(file: UploadFile = File(...)) -> GridRequest:
 
 @app.post("/next-step", response_model=Optional[StepResponse])
 async def next_step(req: GridRequest) -> Optional[StepResponse]:
-    result = get_next_logical_step(req.grid)
-    return None if result is None else StepResponse(**result)
+    result = get_next_step(req.grid)
+    if result["status"] == "deduction_found":
+        return StepResponse(**result)
+    if result["status"] in ("no_deduction_found", "conflict", "unsatisfiable"):
+        return None
+    raise HTTPException(422, detail=result)
 
 
 @app.post("/solve", response_model=SolveResponse)
 async def solve(req: GridRequest) -> SolveResponse:
-    return SolveResponse(solution=solve_full(req.grid))
+    result = solve_grid(req.grid)
+    if result["status"] == "invalid_format":
+        raise HTTPException(422, detail=result)
+    return SolveResponse(solution=result["solution"])
 
 
 @app.post("/hint-cell")
 async def hint_cell(req: HintCellRequest):
-    return get_cell_candidates(req.grid, req.row, req.col)
+    result = get_candidates(req.grid, req.row, req.col)
+    if result["status"] != "valid":
+        raise HTTPException(422, detail=result)
+    return result
 
 
 @app.get("/{full_path:path}")

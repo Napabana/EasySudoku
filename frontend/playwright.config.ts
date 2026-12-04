@@ -8,6 +8,7 @@ export default defineConfig({
   },
   use: {
     baseURL: process.env.EASYSUDOKU_BASE_URL || "http://127.0.0.1:8000",
+    channel: "chromium",
     trace: "on-first-retry",
     screenshot: "only-on-failure"
   },

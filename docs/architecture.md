@@ -40,3 +40,6 @@ The Vue client uses `/upload`, `/next-step`, `/hint-cell`, and `/solve`. `/next-
 ## Production frontend policy
 
 Production serves `frontend/dist/index.html`. A missing build is a deployment error with an explicit instruction to run the frontend build. The legacy `templates/index.html` remains available only when `ALLOW_LEGACY_FRONTEND=1` is deliberately configured. Unknown API-like paths must remain JSON 404 responses instead of being swallowed by the SPA fallback.
+
+## Local Agent tools
+Vue calls FastAPI. FastAPI and the STDIO adapter call sudoku_core.py, which delegates candidate explanations and teaching rules to the existing engines. Core checks a satisfiable starting board and searches for a counterexample to each proposed conclusion. Uniqueness uses one blocking clause after the first model. Rule evidence uses local pencil marks. The Tutor Skill guides conversation, with optional tool access.

@@ -6,7 +6,7 @@ and integrates heuristic rules for human-like derivation.
 """
 
 from z3 import (
-    Solver, Int, Distinct, And, Or, Not, Implies, sat, unsat, Bool,
+    Solver, SolverFor, Int, Distinct, And, Or, Not, Implies, sat, unsat, Bool,
     ArithRef, BoolRef,
 )
 from typing import Optional
@@ -56,7 +56,7 @@ def build_solver(grid: list[list[int]]) -> tuple[Solver, list[list[ArithRef]]]:
         (solver, V) tuple — the configured solver and its variable matrix.
     """
     V = _make_vars()
-    solver = Solver()
+    solver = SolverFor("QF_FD")
 
     for c in _domain_constraints(V):
         solver.add(c)
@@ -354,6 +354,29 @@ def _apply_heuristics(grid: list[list[int]]) -> Optional[dict]:
 # Core derivation functions
 # ---------------------------------------------------------------------------
 
+def _forced_cells(grid, empty_cells):
+    """Discard cells for which a second model witnesses a different value."""
+    if not empty_cells:
+        return []
+    solver, cells = build_solver(grid)
+    if solver.check() != sat:
+        return []
+    model = solver.model()
+    first = {p: model.eval(cells[p[0]][p[1]]).as_long() for p in empty_cells}
+    remaining = list(empty_cells)
+    while remaining:
+        solver.add(Or([cells[r][c] != first[r, c] for r, c in remaining]))
+        result = solver.check()
+        if result == unsat:
+            return remaining
+        if result != sat:
+            return []
+        model = solver.model()
+        remaining = [(r, c) for r, c in remaining
+                     if model.eval(cells[r][c]).as_long() == first[r, c]]
+    return []
+
+
 def get_next_logical_step(
     grid: list[list[int]],
 ) -> Optional[dict]:
@@ -383,7 +406,7 @@ def get_next_logical_step(
         if grid[i][j] == 0
     ]
 
-    for row, col in empty_cells:
+    for row, col in _forced_cells(grid, empty_cells):
         possible: list[int] = []
         elimination_reasons: list[str] = []
 
@@ -461,7 +484,7 @@ def get_next_logical_step(
 
 
 def get_cell_candidates(
-    grid: list[list[int]], row: int, col: int,
+    grid: list[list[int]], row: int, col: int, *, witnessed=(),
 ) -> dict:
     """
     For a specific empty cell (row, col), determine all valid candidates
@@ -471,7 +494,7 @@ def get_cell_candidates(
         dict with row, col, candidates, eliminations, explanation.
     """
     row_sets, col_sets, box_sets = _build_used_sets(grid)
-    solver, V = _build_tracked_solver(grid)
+    solver = None
 
     candidates: list[int] = []
     eliminations: list[str] = []
@@ -485,7 +508,13 @@ def get_cell_candidates(
             eliminations.append(precheck)
             continue
 
+        if digit in witnessed:
+            candidates.append(digit)
+            continue
+
         # Z3 check with assumption (no push/pop)
+        if solver is None:
+            solver, V = _build_tracked_solver(grid)
         assumption = Bool(f"hint_{row}_{col}_{digit}")
         solver.push()
         solver.add(Implies(assumption, V[row][col] == digit))

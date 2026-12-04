@@ -76,6 +76,23 @@ def test_upload_demo_fixture() -> None:
     assert response.json()["grid"] == __import__("json").loads(expected)
 
 
+def test_core_routes():
+    import json
+    grid = json.loads(Path("examples/demo_grid.json").read_text())
+    expected = json.loads(Path("examples/expected_grid.json").read_text())
+    assert client.post("/solve", json={"grid": grid}).json()["solution"] == expected
+    step = client.post("/next-step", json={"grid": grid}).json()
+    assert step["updated_grid"][step["row"]][step["col"]] == step["value"]
+    assert step["step"]["target_cell"] == {"row": step["row"], "col": step["col"]}
+    assert client.post("/hint-cell", json=dict(grid=grid,row=0,col=2)).json()["candidates"] == [4]
+    grid[0][2] = 5
+    assert client.post("/solve", json={"grid": grid}).json() == {"solution": None}
+    assert client.post("/hint-cell", json=dict(grid=grid,row=0,col=2)).status_code == 422
+    for value in [True, "1", 1.0]:
+        grid[0][2] = value
+        assert client.post("/solve", json={"grid": grid}).status_code == 422
+
+
 if __name__ == "__main__":
     tests = [
         test_health_and_version_do_not_leak_paths,
@@ -83,6 +100,7 @@ if __name__ == "__main__":
         test_api_like_missing_routes_are_not_spa_fallbacks,
         test_upload_validation,
         test_upload_demo_fixture,
+        test_core_routes,
     ]
     for test in tests:
         test()

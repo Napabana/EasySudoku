@@ -1,0 +1,33 @@
+# EasySudoku 实施记录
+
+## Phase 0 · 2026-12-04
+工作目录 E:/code/EasySudoku。启动时 git status --short --branch 为 main...origin/master [gone]，AGENTS.md 和 CODEX_EXECUTION_PLAN.md 未跟踪。git branch --show-current 为 main，git remote -v 为 git@Napabana:Napabana/EasySudoku.git。git log -5 起始历史为 639f9da、9536469、ec40af3、8e8e856。ssh -T git@Napabana 已获 GitHub 确认。公开远端 main 比本地领先七次提交，git merge --ff-only --no-overwrite-ignore FETCH_HEAD 快进到 98c26cd；本地说明保留。原 master upstream 已失效，发布时使用 main。
+已读取生产 FastAPI、Vue、求解器、OCR、README、Docker 和 CI。venv/Scripts/python.exe 运行 test_phase1.py、test_phase2.py、test_phase3.py、test_demo.py 均通过。初始环境缺少 httpx，系统 Node 16 低于前端要求，Docker 引擎初始未启动。正在补齐依赖，完整验收见后续记录。下一步为项目规范。
+
+## Phase 1 · 项目规范
+校准 AGENTS.md，新增三个开发 Skill、ROADMAP、CHANGELOG 和三份 ADR。基于当前生产入口核对目录与职责。下一步实现 Core 与 API 回归。
+
+## Phase 2 · 共享 Core
+新增 sudoku_core.py、test_core.py，适配 main.py 与 Dockerfile，调整有限域建模及数对排除。venv/Scripts/python.exe test_core.py 三组测试通过，test_api.py 五项通过，覆盖示例 OCR 和响应兼容。下一步验证独立 MCP 安装。
+
+## Phase 3 · 本地 MCP
+新增 pyproject.toml、mcp_server 和 test_mcp.py。python -m build 生成 sdist 和 wheel；独立临时 venv 安装 wheel 后，python test_mcp.py <独立 CLI> 通过。初版裸 dict 缺少 SDK 的 structuredContent，已修为带值类型的字典，重跑通过。真实管道发现并调用五工具，测试冲突、无解、正反推导、schema 错误及 stdout。下一步验收导师交互。
+
+## Phase 4 · Tutor
+新增 Tutor SKILL.md 和 docs/tutor-cases.md 七个可复现案例。独立验收实际读取 demo_sudoku.png，转录与 fixture 一致；仅 Skill 模式展示盘面请用户核对，保留答案。组合模式 STDIO 校验原盘唯一，给出 R3C7=5 的行隐性唯一数；附规则参数独立验证通过。用户提出 R1C3=1 时返回 counterexample。其余案例属于可复练用例，非模型准确率统计。下一步为 CI 与发布检查。
+
+## Phase 5 · 文档与检查
+README 新增三种安装、五工具、TOML、Hook 和 Render 说明；更新架构、评估、CI、Docker COPY，新增 Stop 与 pre-commit Hook。codex-cli 0.159.2 的 mcp add --help、features list 与官方 MCP/Hooks/Skills 文档核对。python scripts/check_skills.py 已通过。Render 的 After CI Checks Pass 需在服务设置确认。仓库未提供已验证线上地址。下一步完整本地验收、SSH 推送和 CI。
+
+Codex app-server initialize + skills/list 在本仓库实际发现四个 easysudoku Skills。空盘 next_step 和全盘候选在约 1.2 秒完成（单次本机观察）。
+
+## Phase 6 · 本地验收与发布
+- Python 3.12 依次运行 python test_phase1.py、test_phase2.py、test_phase3.py、test_demo.py、test_api.py（6 项）、test_core.py（4 组），均通过。python scripts/check_skills.py 通过。完整盘、全空盘、多解盘、无解盘、错误证据和旧 API 均有覆盖。
+- python -m build 构建 sdist，再从 sdist 构建 wheel。在独立临时环境安装该 wheel 后 python test_mcp.py <CLI> 通过；另用独立 uv 缓存运行 python test_mcp.py <uvx> --from <本地源码目录> easysudoku-mcp 通过。Windows 跨卷构建 setuptools 遇到 WinError 87，切换至 Hatchling 后两个入口均通过。
+- Node 24、锁定 npm 依赖；在 frontend 运行 node node_modules/vue-tsc/bin/vue-tsc.js --noEmit、node node_modules/vite/bin/vite.js build 通过。以锁定的完整 Chromium 执行 node node_modules/playwright/cli.js test --workers=2，桌面和移动项目 20/20 通过。
+- GitHub 仓库主页列出了 https://easysudoku.onrender.com/。已核实 Napabana 的 GitHub 数字 ID，仓库级作者和提交者均设置为该账号专属 noreply 邮箱。SSH 443 使用已知 github.com 主机密钥并认证为 Napabana。
+- 容器构建第一次遇到 Debian HTTP 502，改用 HTTPS 后依赖安装成功；大 wheel 下载中断触发 pip 哈希拒绝，正在通过支持续传的 pip 重试。容器确认前不发布。
+
+发布前实测 Render 首页、/health、/version 均为 HTTP 200。健康状态 ok，版本 0.2.0，git_commit=null。此结果属于推送前基线。Git 上游已通过已认证 SSH 修复为 origin/main。
+
+最终本地验收通过。第二次完整浏览器运行 20/20（43.8 秒）；额外在新 Web venv 用 requirements-dev.txt 安装的独立依赖运行 test_api.py，6/6。四个 Skill 通过 quick_validate.py。docker build -t easysudoku:release-check . 成功，临时容器状态 healthy；/health、Vue 首页、/version 0.3.0、POST /upload 对示例图片及 /solve 的响应均验证通过。容器 npm ci 报告现有锁文件的 18 条审计提示（6 moderate、12 high），未执行跨版本依赖升级。下一步按 SHA 跟踪普通推送后的 Actions 和 Render。

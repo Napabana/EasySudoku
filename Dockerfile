@@ -14,19 +14,21 @@ ARG GIT_COMMIT=""
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     ALLOW_LEGACY_FRONTEND=0 \
-    APP_VERSION=0.2.0 \
+    APP_VERSION=0.3.0 \
     GIT_COMMIT=${GIT_COMMIT}
 
 WORKDIR /app
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends libgl1-mesa-glx libglib2.0-0 \
+RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources \
+    && apt-get -o Acquire::Retries=3 update \
+    && apt-get -o Acquire::Retries=3 install -y --no-install-recommends libgl1-mesa-glx libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip python -m pip install "pip>=25.2" \
+    && python -m pip install --resume-retries 10 -r requirements.txt
 
-COPY main.py smt_engine.py heuristic_engine.py vision.py ./
+COPY main.py sudoku_core.py smt_engine.py heuristic_engine.py vision.py ./
 COPY models ./models
 COPY templates ./templates
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist

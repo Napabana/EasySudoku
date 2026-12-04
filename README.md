@@ -4,6 +4,8 @@ EasySudoku is a solver-verified, step-by-step Sudoku tutor for learners who want
 
 中文简介：EasySudoku 是一个支持拍照识别、中英文讲解与历史回放的可解释数独导师。它优先展示符合人类思路的规则，并以 Z3 作为复杂局面的验证后盾。
 
+Use the [web tutor](https://easysudoku.onrender.com/) or [install the Tutor Skill and local MCP](#install-the-tutor-skill-and-local-mcp).
+
 ## Why it exists
 
 Most Sudoku apps optimize for completing a puzzle. EasySudoku is designed for people learning how to solve one: it exposes candidates, identifies the target cell, explains why a value is forced, records each step, and lets the learner replay the reasoning. It deliberately separates OCR confidence from solver correctness—the recognized givens remain editable before confirmation.
@@ -138,7 +140,7 @@ The current checked-in evaluation records only commands actually run. Real-photo
 
 ## Build Week
 
-The current public release history contains nine commits:
+The following nine commits cover the original Build Week submission:
 
 - Before Build Week (4 commits, `8e8e856` through `639f9da`, 2026-05-26 to 2026-05-27): FastAPI/HTML prototype, Z3 and UNSAT Core solver, basic human rules, OpenCV/ONNX OCR, launch scripts, and an initial Docker setup.
 - Build Week (4 commits: `171a34c`, `8ee8689`, `b621577`, and `915a61c`, 2026-07-17 to 2026-07-18): Vue 3/TypeScript responsive UI, bilingual structured explanations, MIT License, candidate/history/persistence flows, expanded Playwright coverage, production API hardening, reproducible demo assets, CI production-container verification, and submission documentation.
@@ -161,12 +163,12 @@ Codex GPT-5.6 sol completed the Build Week repository audit; Vue/FastAPI hardeni
 
 The project author made the product, trust-model, architecture, scope, and submission-claim decisions and remains responsible for review, licensing, deployment, and submission. The completed contribution audit is in [docs/gpt56_contribution_audit.md](docs/gpt56_contribution_audit.md). No Codex Session ID is published until the project author verifies the correct value.
 
-## Submission status
+## Original Build Week submission status
 
-- Deployment: not completed; no live demo URL is published.
+- At submission time, no live demo URL was published. The repository now lists [the Render service](https://easysudoku.onrender.com/).
 - Three-minute walkthrough: [docs/demo_script.md](docs/demo_script.md)
 
-The repository is public and includes an MIT License. Recorded GitHub Actions run [29636708583](https://github.com/Napabana/EasySudoku/actions/runs/29636708583) verified the production image build, container health, `/health`, and Vue root page for implementation commit `915a61c`. Later repository-hygiene documentation does not change the verified runtime implementation. A full local Docker run remains unperformed. External deployment, video publishing, Devpost fields, Codex Session ID disclosure, and confirmation of upstream reuse and ONNX weight-distribution terms remain manual tasks tracked outside the public repository.
+The repository is public and includes an MIT License. Recorded GitHub Actions run [29636708583](https://github.com/Napabana/EasySudoku/actions/runs/29636708583) verified the production image build, container health, `/health`, and Vue root page for implementation commit `915a61c`. Later repository-hygiene documentation does not change the verified runtime implementation. The original submission did not include a full local Docker run. Current acceptance results are in [the implementation record](docs/IMPLEMENTATION_STATUS.md). External deployment, video publishing, Devpost fields, Codex Session ID disclosure, and confirmation of upstream reuse and ONNX weight-distribution terms remain manual tasks tracked outside the public repository.
 
 ## Repository map
 
@@ -189,3 +191,61 @@ EasySudoku/
 - Build a labeled, consented real-photo OCR evaluation set and publish the exact methodology.
 - Add richer candidate-change narration and complete deduction-chain playback.
 - Deploy only after validating privacy, upstream reuse and model-weight terms, public links, and clean-browser behavior.
+
+## Install the Tutor Skill and local MCP
+
+**Skill only.** From a clone of this repository, Codex discovers the Tutor in the project. For use in other repositories, copy the self-contained directory to your personal skills directory. Start a new chat and select `$easysudoku-tutor`.
+
+```sh
+git clone https://github.com/Napabana/EasySudoku.git
+cd EasySudoku
+mkdir -p ~/.agents/skills
+cp -R .agents/skills/easysudoku-tutor ~/.agents/skills/
+```
+
+PowerShell, from the clone:
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME/.agents/skills" | Out-Null
+Copy-Item -Recurse .agents/skills/easysudoku-tutor "$HOME/.agents/skills/"
+```
+
+**MCP only.** Install Git and uv, ensure `uvx` is on PATH, then register the local STDIO server. Initial package installation requires network access. To launch directly from a local checkout use `uvx --from . easysudoku-mcp`.
+
+```sh
+codex mcp add easysudoku -- uvx --from git+https://github.com/Napabana/EasySudoku.git easysudoku-mcp
+codex mcp get easysudoku
+```
+
+Equivalent entry in `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.easysudoku]
+command = "uvx"
+args = ["--from", "git+https://github.com/Napabana/EasySudoku.git", "easysudoku-mcp"]
+startup_timeout_sec = 120
+```
+
+On a slow first download, start the uvx command once in a terminal, allow the package installation to finish, then press Ctrl+C. The next launch can reuse the cache.
+
+**Skill + MCP.** Complete both installations, start a new Codex chat, select the Tutor and provide a puzzle. Agent Vision transcribes images; confirm the transcription before applying a step. The Skill can teach independently and labels unverified reasoning. The installed MCP has no dependency on the website, FastAPI or OCR weights. Web uploads continue to use local OCR.
+
+| Tool | Arguments | Result |
+| --- | --- | --- |
+| validate_grid | grid | Format, duplicate locations, satisfiability, solution_count capped at 2, is_unique. |
+| get_candidates | grid, optional row and col together | Solution-compatible digits and explanations for one or all empty cells; filled_cell identifies an occupied cell. |
+| verify_deduction | grid, claim | verified, conclusion_valid, rule_valid, verification_method and reason_code. |
+| next_step | grid | deduction_found with structured step, updated_grid and independent verification; no_deduction_found when no forced placement is available. |
+| solve | grid | A solution plus unique_solution or multiple_solutions, or a failure status and null solution. |
+
+Use nine rows of nine integers, 0 for empty, and zero-based coordinates. Board failures include invalid_format, conflict and unsatisfiable. Schema errors are MCP tool errors. For verification, start with a local pencil mark (digit absent from row, column and box). The claim `{"action":"place","row":0,"col":2,"value":4}` asks whether every solution has 4 there. For elimination use `"action":"eliminate"`. Add rule_type for a naked_single, hidden_single (unit_type row/col/box and unit_index), or naked_pair elimination (two row/col objects in pair_cells). A rejected rule can accompany a valid conclusion. Unsupported rules return unsupported_rule and null rule_valid.
+
+### Developer checks and deployment
+
+Follow the commands in .github/workflows/ci.yml. Build and install a wheel in a fresh virtual environment, then run `python test_mcp.py PATH_TO_INSTALLED_CLI`. Run `python test_core.py` and `python scripts/check_skills.py` in the environment with the package and PyYAML installed. Teaching cases are in [docs/tutor-cases.md](docs/tutor-cases.md).
+
+For an optional pre-commit check, inspect `git config --get core.hooksPath` and existing hooks first. If you have custom hooks, add `git diff --cached --check` to the existing pre-commit hook. Otherwise use `git config --local core.hooksPath .githooks`. The project Codex Stop hook runs a working-tree diff check.
+
+For a GitHub-connected Render Docker service, select **After CI Checks Pass** under Auto-Deploy in service settings. Check the public home page, /health and /version after deployment; compare the reported commit to the release SHA. Dashboard configuration and deploy history are external to Git. [Render auto-deploy documentation](https://render.com/docs/deploys)
+
+[Codex MCP configuration](https://developers.openai.com/codex/mcp/) · [Skill discovery](https://developers.openai.com/codex/skills/) · [Project hooks](https://developers.openai.com/codex/hooks/)

@@ -38,9 +38,12 @@ dev_log.md
 .claude/
 
 # Local agent configuration and development-process artifacts
-/.codex/
-/.agents/
-/AGENTS.md
+/.codex/*
+!/.codex/hooks.json
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/easysudoku-*/
 /docs/2026-07-18-task-plan.md
 /docs/submission_checklist.md
 /docs/internal/
@@ -50,3 +53,7 @@ dev_log.md
 *.patch
 *.next
 *.tmp
+
+/build/
+/dist/
+/*.egg-info/

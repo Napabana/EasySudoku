@@ -19,3 +19,10 @@ frontend/dist/
 *.png
 *.bmp
 *.tiff
+
+.npm/
+.agents/
+.codex/
+build/
+dist/
+*.egg-info/
