@@ -55,3 +55,11 @@ Phase 2C：五类高级规则、共轭着色与有限 AIC 逐跳重放已接入�
 
 兼容性修复提交 [f11eda3](https://github.com/Napabana/EasySudoku/commit/f11eda30b22fa712834cb2fe1855e28b8b279c31) 已正常推送。对修复镜像的桌面及移动浏览器回归 28/28（1.2 分钟）。[Actions #11](https://github.com/Napabana/EasySudoku/actions/runs/47387093659) success，包括完整后端、Web、wheel 安装、Playwright、生产容器构建和健康检查。
 2026-12-04 17:32 UTC 检查线上：Render 首页 200，/health=ok，/version 仍为 0.2.0、d68a987。带独立查询参数，CF-Cache-Status 为 DYNAMIC。该时刻新版本尚未对外提供。后续以 /version.git_commit 与实际页面的布局选择器核验。
+
+### 0.4 最终交付
+
+验收记录提交 [f0141dd](https://github.com/Napabana/EasySudoku/commit/f0141ddb28549cf4a9288699864d863c75412ad2) 已在 [Actions #12](https://github.com/Napabana/EasySudoku/actions/runs/47388151633) 完整通过。从 GitHub 按该 SHA 使用 uvx 独立安装，正常与强制超时的真实 STDIO 测试均通过。
+
+Render 随后完成切换。首页 HTTP 200，/health=ok，/version.git_commit 与 f0141dd 完整 SHA 相同。在线中文页面依次选择四种宫布局，渲染 16、36、36、81 格；在线 4×4 下一步返回 R1C1=1，完整解逐格正确。/version.version 与 /health.application_version 仍为 0.2.0，源码默认值、已测本地镜像与 wheel 均为 0.4.0。未读取或修改 Render Dashboard 配置。实际部署以 SHA 和功能验证为准。
+
+Phase 1、2A、2B、2C 及工程验收完成。后续工作为真实照片评估、依赖审计跟踪和独立的 Agent 评估计划。本轮没有付费模型实验或包目录发布。
