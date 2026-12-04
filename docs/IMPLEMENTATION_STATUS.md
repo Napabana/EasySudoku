@@ -51,3 +51,4 @@ Phase 2C：五类高级规则、共轭着色与有限 AIC 逐跳重放已接入�
 最终兼容性复查保留了旧 get_cell_candidates 的 witnessed 关键字，并始终重新验证；全盘 global 查询在已证唯一解时复用该解，空标准盘使用数字置换对称性。重新构建的镜像 healthy、0.4.0，直接对该容器执行 Playwright 28/28（1.4 分钟）。最终 sdist/wheel 和新环境 STDIO（含超时）通过。Codex app-server 的 skills/list 在仓库实际发现四个项目 Skill。暂存差异空白与凭据模式检查通过，wheel 元数据仅声明 mcp 与 z3-solver，无 OCR 权重。
 
 最终源码重新运行 test_replay.py，120/120 回放全部完成，evaluation.md 已更新为此次全程计时。README 的 uvx 本地源码安装入口也通过真实 STDIO 全套检查。
+首个实现提交 0d5d546 已经 Napabana SSH 普通推送。按该远端 SHA 使用 uvx 安装并运行五工具测试通过。Actions #10 在 FastAPI 首次响应 /health 时失败。干净环境复现 FastAPI 0.165.1 搭配 OpenTelemetry API 1.46.0 的 get_logger 参数错误。requirements.txt 约束兼容的 1.44–1.45 系列。仅更换至 1.45.3 后同环境的原始 Python/API 测试、四种布局、13 类证据及超时契约全部通过。新镜像 healthy。另经 Chromium 对四种布局分别实际上传有粗宫线的合成图片，逐格核对渲染值，再手动改正并确认，4/4 通过。
