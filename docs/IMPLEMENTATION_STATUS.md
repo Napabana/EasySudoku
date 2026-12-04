@@ -31,3 +31,8 @@ Codex app-server initialize + skills/list 在本仓库实际发现四个 easysud
 发布前实测 Render 首页、/health、/version 均为 HTTP 200。健康状态 ok，版本 0.2.0，git_commit=null。此结果属于推送前基线。Git 上游已通过已认证 SSH 修复为 origin/main。
 
 最终本地验收通过。第二次完整浏览器运行 20/20（43.8 秒）；额外在新 Web venv 用 requirements-dev.txt 安装的独立依赖运行 test_api.py，6/6。四个 Skill 通过 quick_validate.py。docker build -t easysudoku:release-check . 成功，临时容器状态 healthy；/health、Vue 首页、/version 0.3.0、POST /upload 对示例图片及 /solve 的响应均验证通过。容器 npm ci 报告现有锁文件的 18 条审计提示（6 moderate、12 high），未执行跨版本依赖升级。下一步按 SHA 跟踪普通推送后的 Actions 和 Render。
+
+### 发布验收完成
+实现提交 [7904a01](https://github.com/Napabana/EasySudoku/commit/7904a01b4f33aa85358981071d4021988c1e9ff6) 已通过 Napabana SSH 普通推送至 main。commit 作者与提交者均为 Napabana。发布后，使用 README 的 uvx --from git+https://github.com/Napabana/EasySudoku.git easysudoku-mcp 启动远端源码，实际解析到 7904a01，五工具协议测试通过。[GitHub Actions #6](https://github.com/Napabana/EasySudoku/actions/runs/47306789330) 最终为 success，含生产镜像及健康检查。
+
+Render 首页、/health、/version 均返回 200，健康状态 ok，/version.git_commit 与实现提交完全相同。线上 application_version 为 0.2.0，本地生产镜像和 MCP 包为 0.3.0。代码允许 APP_VERSION 环境变量覆盖默认值，未检查 Dashboard 中的实际变量配置。此次线上 SHA 在 Actions 完结前已可见，因此无法确认现有服务启用了 After CI Checks Pass；该开关位于 Render 服务设置。本次功能交付与本地、远端验收完成。
