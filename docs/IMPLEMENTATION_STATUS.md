@@ -52,3 +52,6 @@ Phase 2C：五类高级规则、共轭着色与有限 AIC 逐跳重放已接入�
 
 最终源码重新运行 test_replay.py，120/120 回放全部完成，evaluation.md 已更新为此次全程计时。README 的 uvx 本地源码安装入口也通过真实 STDIO 全套检查。
 首个实现提交 0d5d546 已经 Napabana SSH 普通推送。按该远端 SHA 使用 uvx 安装并运行五工具测试通过。Actions #10 在 FastAPI 首次响应 /health 时失败。干净环境复现 FastAPI 0.165.1 搭配 OpenTelemetry API 1.46.0 的 get_logger 参数错误。requirements.txt 约束兼容的 1.44–1.45 系列。仅更换至 1.45.3 后同环境的原始 Python/API 测试、四种布局、13 类证据及超时契约全部通过。新镜像 healthy。另经 Chromium 对四种布局分别实际上传有粗宫线的合成图片，逐格核对渲染值，再手动改正并确认，4/4 通过。
+
+兼容性修复提交 [f11eda3](https://github.com/Napabana/EasySudoku/commit/f11eda30b22fa712834cb2fe1855e28b8b279c31) 已正常推送。对修复镜像的桌面及移动浏览器回归 28/28（1.2 分钟）。[Actions #11](https://github.com/Napabana/EasySudoku/actions/runs/47387093659) success，包括完整后端、Web、wheel 安装、Playwright、生产容器构建和健康检查。
+2026-12-04 17:32 UTC 检查线上：Render 首页 200，/health=ok，/version 仍为 0.2.0、d68a987。带独立查询参数，CF-Cache-Status 为 DYNAMIC。该时刻新版本尚未对外提供。后续以 /version.git_commit 与实际页面的布局选择器核验。
