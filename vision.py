@@ -62,21 +62,27 @@ def _warp_perspective(image: np.ndarray, pts: np.ndarray, size: int = 900) -> np
     return cv2.warpPerspective(image, M, (size, size))
 
 
-def _extract_cells(warped: np.ndarray) -> list[list[np.ndarray]]:
+def _extract_cells(warped: np.ndarray, size: int = 9) -> list[list[np.ndarray]]:
     """Split the warped image into 81 individual cell images."""
-    cell_h = warped.shape[0] // 9
-    cell_w = warped.shape[1] // 9
+    cell_h = warped.shape[0] // size
+    cell_w = warped.shape[1] // size
     cells = []
     margin = 8  # crop border to remove grid lines
 
-    for i in range(9):
+    for i in range(size):
         row = []
-        for j in range(9):
-            y1 = i * cell_h + margin
-            y2 = (i + 1) * cell_h - margin
-            x1 = j * cell_w + margin
-            x2 = (j + 1) * cell_w - margin
-            cell = warped[y1:y2, x1:x2]
+        for j in range(size):
+            tile = warped[i*cell_h:(i+1)*cell_h, j*cell_w:(j+1)*cell_w]
+            gray = cv2.cvtColor(tile, cv2.COLOR_BGR2GRAY) if tile.ndim == 3 else tile
+            dark = gray < 140
+            def bounds(profile):
+                first = np.flatnonzero(profile[:margin] > .60)
+                last = np.flatnonzero(profile[-margin:] > .60)
+                return (int(first[-1])+1 if first.size else 0,
+                        len(profile)-margin+int(last[0]) if last.size else len(profile))
+            top,bottom = bounds(dark.mean(axis=1))
+            left,right = bounds(dark.mean(axis=0))
+            cell = tile[top:bottom,left:right]
             row.append(cell)
         cells.append(row)
     return cells
@@ -183,7 +189,7 @@ def _recognize_digit(cell_img: np.ndarray) -> int:
 
     # Step 3: Geometric heuristic — digit "1" is uniquely narrow
     # Check actual digit pixel bounding box (ignoring white padding)
-    _, binary = cv2.threshold(equ, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    _, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
     coords = cv2.findNonZero(binary)
     if coords is not None:
         bx, by, bw, bh = cv2.boundingRect(coords)
@@ -221,7 +227,7 @@ def _recognize_digit(cell_img: np.ndarray) -> int:
     return 0
 
 
-def image_to_grid(image_bytes: bytes) -> list[list[int]]:
+def image_to_grid(image_bytes: bytes, size: int = 9) -> list[list[int]]:
     """
     Convert an uploaded image to a 9x9 sudoku grid.
 
@@ -243,13 +249,14 @@ def image_to_grid(image_bytes: bytes) -> list[list[int]]:
         # Fallback: assume the image is already a cropped puzzle
         warped = image
     else:
-        warped = _warp_perspective(image, contour)
+        warped = _warp_perspective(image, contour, size * 100)
 
-    cells = _extract_cells(warped)
+    cells = _extract_cells(warped, size)
 
-    grid = [[0] * 9 for _ in range(9)]
-    for i in range(9):
-        for j in range(9):
-            grid[i][j] = _recognize_digit(cells[i][j])
+    grid = [[0] * size for _ in range(size)]
+    for i in range(size):
+        for j in range(size):
+            digit = _recognize_digit(cells[i][j])
+            grid[i][j] = digit if digit <= size else 0
 
     return grid

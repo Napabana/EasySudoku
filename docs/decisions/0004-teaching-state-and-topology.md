@@ -1,0 +1,11 @@
+# Shared topology, explicit teaching state and bounded chains
+
+All runtime entry points use one immutable BoardSpec. Six rows and columns alone cannot distinguish the two rectangular box layouts. The default is two rows by three columns. A spec with both dimensions overrides it. Every accepted history repeats the spec. The owning box index is `(row // box_rows) * (size // box_cols) + col // box_cols`.
+
+Local candidates depend on peers. A separate initial SAT check prevents teaching from an impossible board. Explicit global queries test membership in a satisfying solution. A placement requires UNSAT after forbidding its digit. An elimination requires UNSAT after forcing its digit. The rule validator reconstructs the witness on current marks before returning a named step. Unknown solver results terminate the proof.
+
+History travels as version 1 plus spec and a list of row/col/value exclusions. Processing it drops obsolete entries and checks each surviving entry against original constraints. An invalid deduction rejects the request. Callers can restore a previous snapshot without a server session. Revalidation preserves soundness but does not authenticate the human provenance of supplied history.
+
+Simple Coloring uses same-digit conjugate components, conflict witnesses and traps. XY-Chain records the ordered bivalue pairs and shared digit of each link. AIC records literal triples, strong/weak edges and their source cell or unit. Replay alternates false→true across a strong edge and true→false across a weak edge. Supported conclusions are an external digit excluded by two endpoints, and a true assumption that implies its own negation. Search excludes repeated literals except the closing contradiction.
+
+Default total tool budget is 10,000 ms (`SUDOKU_TIMEOUT_MS`). Per search the defaults are 9 links (`SUDOKU_CHAIN_DEPTH`, bounded to 3–30), 30,000 expansions (`SUDOKU_CHAIN_NODES`) and 800 ms (`SUDOKU_CHAIN_MS`). Search exhaustion can lead to another technique or a stall, with the exhausted rule in `budget_exhausted`. A whole-call deadline returns `solver_unknown`. Missing a valid chain within a bound is possible. Hybrid can independently verify a forced placement after human rules stall.

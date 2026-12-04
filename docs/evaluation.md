@@ -62,3 +62,30 @@ The container result comes from the successful CI run, not from the earlier stat
 See [repeatable teaching cases](tutor-cases.md), test_core.py and test_mcp.py. The STDIO test runs the installed CLI outside the source directory. Model behavior and standalone Vision accuracy require separate observation.
 
 For the 0.3.0 release, see [the current acceptance record](IMPLEMENTATION_STATUS.md). The preceding Build Week matrix is historical.
+
+## 0.4.0 deterministic acceptance (2026-12-05)
+
+Windows x64, Python 3.12.0, Z3 4.16.0. `python test_replay.py` regenerates original MIT fixtures from Latin completions, shuffled digits and unique-preserving clue removal. Three fixed clue-removal fractions vary the workload. An independent MRV backtracker counts up to two solutions. Each accepted move is checked against its unique oracle solution. Timings cover the full step loop per puzzle, including state verification; generation and initial solution checks are outside that clock. P95 is nearest rank. Machine load can vary.
+
+| Layout | Distinct puzzles | Logic-only solved | Hybrid solved | Logic P50 / P95 (s) | Hybrid P50 / P95 (s) | Named families reached in either mode |
+| --- | ---: | ---: | ---: | --- | --- | ---: |
+| 4×4, 2×2 | 10 | 10 | 10 | 0.112 / 0.178 | 0.117 / 0.184 | 1 |
+| 6×6, 2×3 | 10 | 10 | 10 | 0.820 / 1.384 | 0.950 / 1.433 | 2 |
+| 6×6, 3×2 | 10 | 10 | 10 | 0.945 / 1.489 | 0.994 / 1.420 | 2 |
+| 9×9, 3×3 | 30 | 30 | 30 | 4.250 / 7.985 | 4.032 / 6.645 | 9 |
+
+No solver timeout, logged chain exhaustion, stall or SMT fallback occurred in these 120 replays. The 9×9 steps in each mode consisted of 1,141 Naked Single, 117 Hidden Single, 3 Naked Pair, 12 Pointing, 4 Claiming, 1 Hidden Pair, 2 Y-Wing, 1 Simple Coloring and 3 XY-Chain. The smaller puzzles used singles. The fallback contract has a separate forced-placement case in test_phase_contract.py.
+
+### Technique and layout evidence
+
+Each of the four layouts has a positive example for **all 13** families in examples/layout_rule_cases.json. The 108 layout-specific cases exercise row/column/box for singles and subsets where applicable, row/column for fish and line–box interactions, both Coloring conclusions and both AIC conclusions. Together with the original 13 targeted 9×9 fixtures they provide 121 named claims. test_techniques.py checks the supplied witness, original satisfiability, absence of a counterexample in independent search, and two corrupted witnesses per case. These patterns may coexist with simpler moves. They measure rule recognition separately from first-choice rule usage in a teaching replay.
+
+| Families | 4×4 | 6×6 wide boxes | 6×6 tall boxes | 9×9 |
+| --- | --- | --- | --- | --- |
+| Naked Single, Hidden Single, Naked Pair, Pointing | 4/4 | 4/4 | 4/4 | 4/4 |
+| Claiming, Hidden Pair, Naked Triple, X-Wing | 4/4 | 4/4 | 4/4 | 4/4 |
+| Y-Wing, Swordfish, Simple Coloring, XY-Chain, AIC | 5/5 | 5/5 | 5/5 | 5/5 |
+
+Demo R1C3 single-call observations with JSON encoded in UTF-8: old default 0.545 s / 3,006 bytes; current local 0.124 s / 245 bytes; explicit global 0.112 s / 240 bytes. The older result included elimination explanations. These observations compare different payload contracts and do not establish throughput or percentiles.
+
+Four synthetic OCR inputs matched exactly through FastAPI. The Playwright suite ran desktop Chromium and a mobile viewport, including both 6×6 orientations, manual entry, invalid digit rejection, layout-switch cancellation, selected-cell hints, step, complete solution, history, refresh and legacy 9×9 session migration. All 28 tests passed serially. The first two-worker run had one Chromium shutdown error. npm audit reported 6 moderate and 12 high advisories in the locked dependency tree. No real-photo accuracy or model evaluation was measured.

@@ -4,6 +4,9 @@ import { useI18n } from "vue-i18n";
 import type { CellOrigin } from "../types/sudoku";
 
 const props = defineProps<{
+  size: number;
+  boxRows: number;
+  boxCols: number;
   row: number;
   col: number;
   value: number;
@@ -29,10 +32,10 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 const borderClass = computed(() => ({
-  "border-l-2": props.col === 0 || props.col === 3 || props.col === 6,
-  "border-r-2": props.col === 8,
-  "border-t-2": props.row === 0 || props.row === 3 || props.row === 6,
-  "border-b-2": props.row === 8
+  "border-l-2": props.col % props.boxCols === 0,
+  "border-r-2": props.col === props.size-1,
+  "border-t-2": props.row % props.boxRows === 0,
+  "border-b-2": props.row === props.size-1
 }));
 
 const originClass = computed(() => {
@@ -75,7 +78,7 @@ const ariaLabel = computed(() => {
 
 function cleanValue(raw: string): number {
   const digit = raw.replace(/[^1-9]/g, "").slice(-1);
-  return digit ? Number(digit) : 0;
+  return digit && Number(digit)<=props.size ? Number(digit) : 0;
 }
 
 function handleInput(event: Event): void {
@@ -88,9 +91,9 @@ function handleInput(event: Event): void {
 function handleKeydown(event: KeyboardEvent): void {
   const moves: Record<string, [number, number]> = {
     ArrowUp: [Math.max(0, props.row - 1), props.col],
-    ArrowDown: [Math.min(8, props.row + 1), props.col],
+    ArrowDown: [Math.min(props.size-1, props.row + 1), props.col],
     ArrowLeft: [props.row, Math.max(0, props.col - 1)],
-    ArrowRight: [props.row, Math.min(8, props.col + 1)]
+    ArrowRight: [props.row, Math.min(props.size-1, props.col + 1)]
   };
   if (event.key in moves) {
     event.preventDefault();
@@ -101,7 +104,7 @@ function handleKeydown(event: KeyboardEvent): void {
   if (props.locked) return;
   if (/^[1-9]$/.test(event.key)) {
     event.preventDefault();
-    emit("input", props.row, props.col, Number(event.key));
+    emit("input", props.row, props.col, Number(event.key)<=props.size ? Number(event.key) : props.value);
   }
   if (event.key === "Backspace" || event.key === "Delete") {
     event.preventDefault();
@@ -135,7 +138,7 @@ function handleKeydown(event: KeyboardEvent): void {
       class="pointer-events-none grid h-full w-full grid-cols-3 grid-rows-3 p-0.5 font-semibold leading-none sm:p-1"
       :class="candidateClass"
     >
-      <span v-for="digit in 9" :key="digit" class="flex items-center justify-center">
+      <span v-for="digit in size" :key="digit" class="flex items-center justify-center">
         <span
           v-if="visibleCandidates.includes(digit)"
           :class="recentEliminations.includes(digit) ? 'candidate-removed text-rose-700 line-through decoration-2' : ''"

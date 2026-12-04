@@ -68,7 +68,7 @@ def _public_version(value: str, fallback: str) -> str:
 
 ALLOW_LEGACY_FRONTEND = _env_flag("ALLOW_LEGACY_FRONTEND")
 MAX_UPLOAD_BYTES = _positive_int_env("MAX_UPLOAD_BYTES", 10 * 1024 * 1024)
-APP_VERSION = _public_version(os.getenv("APP_VERSION", "0.3.0"), "0.3.0")
+APP_VERSION = _public_version(os.getenv("APP_VERSION", "0.4.0"), "0.4.0")
 _git_commit = (os.getenv("GIT_COMMIT") or os.getenv("RENDER_GIT_COMMIT", "")).strip()
 GIT_COMMIT = _git_commit if re.fullmatch(r"[0-9a-fA-F]{7,40}", _git_commit) else None
 
@@ -82,6 +82,7 @@ if FRONTEND_ASSETS.is_dir():
 
 
 class GridRequest(BaseModel):
+    spec: Optional[dict[str, StrictInt]] = None
     grid: list[list[StrictInt]]
 
 
@@ -168,8 +169,8 @@ async def index() -> FileResponse:
 
 
 @app.post("/upload", response_model=GridRequest)
-async def upload_image(file: UploadFile = File(...)) -> GridRequest:
-    """Validate an uploaded image, run local OCR, and return a 9x9 grid."""
+async def upload_image(file: UploadFile = File(...), size: int = 9) -> GridRequest:
+    """Validate an uploaded image, run local OCR, and return the selected square grid."""
     content_type = (file.content_type or "").split(";", 1)[0].strip().lower()
     if content_type not in ALLOWED_IMAGE_TYPES:
         raise HTTPException(
@@ -199,7 +200,9 @@ async def upload_image(file: UploadFile = File(...)) -> GridRequest:
         )
 
     try:
-        grid = image_to_grid(image_bytes)
+        if size not in (4,6,9):
+            raise ValueError("unsupported OCR size")
+        grid = image_to_grid(image_bytes, size)
     except Exception as exc:
         raise HTTPException(
             status_code=422,
@@ -216,7 +219,7 @@ async def upload_image(file: UploadFile = File(...)) -> GridRequest:
 
 @app.post("/next-step", response_model=Optional[StepResponse])
 async def next_step(req: GridRequest) -> Optional[StepResponse]:
-    result = get_next_step(req.grid)
+    result = get_next_step(req.grid, spec=req.spec, mode="hybrid", placement_only=True)
     if result["status"] == "deduction_found":
         return StepResponse(**result)
     if result["status"] in ("no_deduction_found", "conflict", "unsatisfiable"):
@@ -226,7 +229,9 @@ async def next_step(req: GridRequest) -> Optional[StepResponse]:
 
 @app.post("/solve", response_model=SolveResponse)
 async def solve(req: GridRequest) -> SolveResponse:
-    result = solve_grid(req.grid)
+    result = solve_grid(req.grid,spec=req.spec)
+    if result["status"] == "solver_unknown":
+        raise HTTPException(503, detail=result)
     if result["status"] == "invalid_format":
         raise HTTPException(422, detail=result)
     return SolveResponse(solution=result["solution"])
@@ -234,7 +239,7 @@ async def solve(req: GridRequest) -> SolveResponse:
 
 @app.post("/hint-cell")
 async def hint_cell(req: HintCellRequest):
-    result = get_candidates(req.grid, req.row, req.col)
+    result = get_candidates(req.grid, req.row, req.col, mode="global", explain=True, spec=req.spec)
     if result["status"] != "valid":
         raise HTTPException(422, detail=result)
     return result

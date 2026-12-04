@@ -47,7 +47,10 @@ export interface UploadedImageMeta {
   type: string;
 }
 
+export interface BoardSpec {size: number; box_rows: number; box_cols: number}
+
 export interface PersistedSession {
+  spec?: BoardSpec;
   grid: Grid;
   initialGrid: Grid;
   origins: Record<string, CellOrigin>;

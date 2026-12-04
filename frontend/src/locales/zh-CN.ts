@@ -1,5 +1,6 @@
 export default {
   app: {
+    layout: "棋盘布局", replaceBoard: "替换当前题目？",
     title: "EasySudoku",
     subtitle: "拍照识别与可解释数独推导导师",
     languageFirst: "请选择语言开始",
@@ -113,6 +114,7 @@ export default {
     target: "当前目标"
   },
   rules: {
+    naked_single: "显性唯一数",
     hiddenSingle: "隐性唯一数",
     nakedPair: "显性数对",
     smtVerification: "高级推导 / SMT 验证",
@@ -125,6 +127,7 @@ export default {
     smt: "SMT"
   },
   explanations: {
+    naked_single: "位置（{row},{col}）只剩候选数 {value}。",
     intro: "选择一个空格查看候选数，或点击“推导下一步”开始。",
     hiddenSingle: "在相关行、列或宫中，位置 ({row},{col}) 是数字 {value} 的唯一可放位置。",
     nakedPair: "数对排除后，位置 ({row},{col}) 只剩下候选数 {value}。",

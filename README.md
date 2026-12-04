@@ -13,7 +13,7 @@ Most Sudoku apps optimize for completing a puzzle. EasySudoku is designed for pe
 ## Features
 
 - Local image recognition with OpenCV perspective correction and an ONNX digit model; no external OCR API.
-- Human rules first: Hidden Single and Naked Pair, with Z3 UNSAT Core verification as the general fallback.
+- Four board layouts and 13 named human techniques with structured witnesses. Z3 checks every placement and elimination.
 - Brief, Teaching, and Technical explanation modes in Simplified Chinese and English.
 - Candidate display, cell hints, step history, back/forward replay, and refresh restoration.
 - Responsive Vue 3 interface for desktop and mobile.
@@ -69,16 +69,16 @@ The production image builds the Vue app with `npm ci`, runs FastAPI as a non-roo
 ```mermaid
 flowchart LR
     A["Image upload or manual givens"] --> B["Local OpenCV + ONNX OCR"]
-    B --> C["Editable 9×9 board"]
+    B --> C["Editable 4×4 / 6×6 / 9×9 board"]
     C --> D["Candidate analysis"]
-    D --> E["Human rules: Hidden Single / Naked Pair"]
+    D --> E["Human rules and verified evidence"]
     E --> F["Z3 SMT + UNSAT Core fallback"]
     F --> G["Structured deduction step"]
     G --> H["Vue i18n explanations"]
     H --> I["History + browser persistence"]
 ```
 
-The solver pipeline is layered: Python bitmask prechecks remove direct row/column/box conflicts; human rules find teachable moves; Z3 verifies the remaining forced values. The frontend renders structured fields such as `rule_type`, `target_cell`, `candidate_changes`, and `verification_type`, instead of relying on an LLM-generated explanation.
+The solver pipeline is layered: Local pencil marks remove direct row/column/box conflicts; human rules find teachable moves; Z3 verifies the remaining forced values. The frontend renders structured fields such as `rule_type`, `target_cell`, `candidate_changes`, and `verification_type`, instead of relying on an LLM-generated explanation.
 
 See [architecture details](docs/architecture.md) for trust boundaries and deployment behavior.
 
@@ -113,7 +113,7 @@ attribution, licensing caveats, and model details are recorded in
 |---|---|---|
 | `GET` | `/health` | Frontend and OCR resource readiness |
 | `GET` | `/version` | Sanitized application version and optional commit |
-| `POST` | `/upload` | Bounded image upload to a 9×9 recognized grid |
+| `POST` | `/upload` | Bounded image upload to a recognized grid (optional query parameter `size=4|6|9`, default 9) |
 | `POST` | `/next-step` | Next deduction plus structured step and compatibility fields |
 | `POST` | `/hint-cell` | Candidates and eliminations for one cell |
 | `POST` | `/solve` | Deterministic complete solution, if one exists |
@@ -187,7 +187,7 @@ EasySudoku/
 
 ## Roadmap
 
-- Add Pointing Pair, Box-Line Reduction, Naked Triple, Hidden Pair, and later X-Wing.
+- See the [roadmap](docs/ROADMAP.md) for future rule families and evaluation.
 - Build a labeled, consented real-photo OCR evaluation set and publish the exact methodology.
 - Add richer candidate-change narration and complete deduction-chain playback.
 - Deploy only after validating privacy, upstream reuse and model-weight terms, public links, and clean-browser behavior.
@@ -230,15 +230,46 @@ On a slow first download, start the uvx command once in a terminal, allow the pa
 
 **Skill + MCP.** Complete both installations, start a new Codex chat, select the Tutor and provide a puzzle. Agent Vision transcribes images; confirm the transcription before applying a step. The Skill can teach independently and labels unverified reasoning. The installed MCP has no dependency on the website, FastAPI or OCR weights. Web uploads continue to use local OCR.
 
-| Tool | Arguments | Result |
-| --- | --- | --- |
-| validate_grid | grid | Format, duplicate locations, satisfiability, solution_count capped at 2, is_unique. |
-| get_candidates | grid, optional row and col together | Solution-compatible digits and explanations for one or all empty cells; filled_cell identifies an occupied cell. |
-| verify_deduction | grid, claim | verified, conclusion_valid, rule_valid, verification_method and reason_code. |
-| next_step | grid | deduction_found with structured step, updated_grid and independent verification; no_deduction_found when no forced placement is available. |
-| solve | grid | A solution plus unique_solution or multiple_solutions, or a failure status and null solution. |
+### Shared board and teaching contract (0.4.0)
 
-Use nine rows of nine integers, 0 for empty, and zero-based coordinates. Board failures include invalid_format, conflict and unsatisfiable. Schema errors are MCP tool errors. For verification, start with a local pencil mark (digit absent from row, column and box). The claim `{"action":"place","row":0,"col":2,"value":4}` asks whether every solution has 4 there. For elimination use `"action":"eliminate"`. Add rule_type for a naked_single, hidden_single (unit_type row/col/box and unit_index), or naked_pair elimination (two row/col objects in pair_cells). A rejected rule can accompany a valid conclusion. Unsupported rules return unsupported_rule and null rule_valid.
+All five tools take a square integer grid with 0 for empty. Coordinates, unit indexes and evidence are zero-based. All accept an optional `spec`. The size is inferred. Default boxes are 2×2 on 4×4, 2×3 on 6×6 and 3×3 on 9×9. For tall boxes pass `{"size":6,"box_rows":3,"box_cols":2}`. Confirm the heavy borders before transcribing a 6×6 image.
+
+| Tool | Additional arguments | Result |
+| --- | --- | --- |
+| validate_grid | — | Format, conflicts, SAT, uniqueness and count capped at two |
+| get_candidates | row and col together or neither, mode, candidate_state | Local pencil marks by default, logical marks with verified history, or global values on explicit request |
+| verify_deduction | claim, candidate_state | Z3 proof of the conclusion plus a separate check of any named technique and its evidence |
+| next_step | mode, hint, candidate_state | One verified placement or group of eliminations, or a stall. With hint=true only the technique and observing region are disclosed |
+| solve | — | One complete solution and its uniqueness status |
+
+**Migration from 0.3.** In the demo, R1C3 has local pencil marks `[1,2,4]`. Use `mode="global"` for the old solution-compatible result `[4]`. The Web cell-hint endpoint retains global semantics. The Web next-step endpoint returns a verified placement or null. The MCP exposes pure eliminations as well. Its default `logic_only` mode stops when named techniques run out. Explicit `hybrid` permits SMT fallback.
+
+To verify a user proposal, send e.g. `{"action":"place","row":0,"col":2,"value":4}`. The demo proves this conclusion. Adding `"rule_type":"naked_single"` fails the rule check because three local marks remain. A named proof requires both `conclusion_valid` and `rule_valid`. A correct unnamed conclusion has `proof_scope="conclusion_only"`. The statuses `unsupported_rule`, `invalid_state`, `conflict`, `unsatisfiable` and `solver_unknown` identify distinct failure paths.
+
+**Two stateless calls.** Run from the checkout with the MCP dependencies installed. These Core keyword arguments are also the JSON arguments of the STDIO tool `next_step`.
+
+```python
+import json
+from pathlib import Path
+from sudoku_core import get_next_step, get_candidates
+
+grid = json.loads(Path("examples/elimination_grid.json").read_text())
+first = get_next_step(grid, mode="logic_only")
+assert first["rule_type"] == "naked_pair" and first["updated_grid"] == grid
+state = {
+    "version": 1, "spec": {"size": 9, "box_rows": 3, "box_cols": 3},
+    "excluded": [{"row": 1, "col": c, "value": d}
+                 for c, d in [(1,2), (1,3), (2,2), (2,3), (4,3), (5,3)]],
+}
+assert first["candidate_state"] == state
+second = get_next_step(first["updated_grid"], candidate_state=state, mode="logic_only")
+assert second["status"] == "no_deduction_found"
+assert get_candidates(grid, 1, 1, candidate_state=state)["candidate_scope"] == "logical"
+```
+
+Retain the grid and state together after accepting a step. Restore both on undo and clear state on edits. The Core drops entries covered by current givens/local constraints, re-proves remaining exclusions, and rejects a live counterexample or a different layout. A returned `proof_basis="revalidated_exclusions"` identifies a step conditional on supplied history. Record accepted witnesses separately to retain a human derivation.
+
+The step contains `schema_version`, `action`, `difficulty`, `rule_type`, `evidence`, `placements`, `eliminations`, `updated_grid`, `candidate_state`, `verification` and `spec`. Actions contain integer row, col and value. See [concrete evidence for all techniques](examples/rule_cases.json) and the [search limits](docs/decisions/0004-teaching-state-and-topology.md). Real-photo accuracy across layouts remains unmeasured.
 
 ### Developer checks and deployment
 

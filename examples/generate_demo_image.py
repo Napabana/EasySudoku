@@ -26,20 +26,23 @@ def load_grid() -> list[list[int]]:
     return grid
 
 
-def generate_image(grid: list[list[int]]) -> np.ndarray:
-    image = np.full((CANVAS_SIZE, CANVAS_SIZE, 3), 255, dtype=np.uint8)
+def generate_image(grid: list[list[int]], box_rows=3, box_cols=3) -> np.ndarray:
+    size=len(grid)
+    end=BOARD_START+size*CELL_SIZE
+    image = np.full((end+BOARD_START, end+BOARD_START, 3), 255, dtype=np.uint8)
 
-    for index in range(10):
-        thickness = 7 if index % 3 == 0 else 3
+    for index in range(size+1):
+        thickness = 7 if index % box_rows == 0 else 3
         coordinate = BOARD_START + index * CELL_SIZE
-        cv2.line(image, (BOARD_START, coordinate), (BOARD_END, coordinate), (0, 0, 0), thickness)
-        cv2.line(image, (coordinate, BOARD_START), (coordinate, BOARD_END), (0, 0, 0), thickness)
+        cv2.line(image, (BOARD_START, coordinate), (end, coordinate), (0, 0, 0), thickness)
+        thickness = 7 if index % box_cols == 0 else 3
+        cv2.line(image, (coordinate, BOARD_START), (coordinate, end), (0, 0, 0), thickness)
 
     font = cv2.FONT_HERSHEY_SIMPLEX
     font_scale = 2.15
     digit_thickness = 5
-    for row in range(9):
-        for col in range(9):
+    for row in range(size):
+        for col in range(size):
             value = grid[row][col]
             if value == 0:
                 continue

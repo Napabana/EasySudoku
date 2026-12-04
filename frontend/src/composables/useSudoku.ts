@@ -1,6 +1,7 @@
 import { computed, reactive, ref, watch } from "vue";
 import demoGrid from "../../../examples/demo_grid.json";
 import type {
+  BoardSpec,
   CellOrigin,
   CellPosition,
   DeductionStep,
@@ -17,8 +18,8 @@ import { makeHistoryEntry, truncateHistory } from "./useHistory";
 
 export const digits = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-export function emptyGrid(): Grid {
-  return Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => 0));
+export function emptyGrid(size = 9): Grid {
+  return Array.from({ length: size }, () => Array.from({ length: size }, () => 0));
 }
 
 export function cloneGrid(grid: Grid): Grid {
@@ -29,34 +30,34 @@ export function cellKey(row: number, col: number): string {
   return `${row}-${col}`;
 }
 
-function gridCandidates(grid: Grid, row: number, col: number): number[] {
+function gridCandidates(spec: BoardSpec, grid: Grid, row: number, col: number): number[] {
   if (grid[row][col] !== 0) return [];
   const used = new Set<number>();
-  for (let i = 0; i < 9; i += 1) {
+  for (let i = 0; i < grid.length; i += 1) {
     used.add(grid[row][i]);
     used.add(grid[i][col]);
   }
-  const br = Math.floor(row / 3) * 3;
-  const bc = Math.floor(col / 3) * 3;
-  for (let r = br; r < br + 3; r += 1) {
-    for (let c = bc; c < bc + 3; c += 1) {
+  const br = Math.floor(row / spec.box_rows) * spec.box_rows;
+  const bc = Math.floor(col / spec.box_cols) * spec.box_cols;
+  for (let r = br; r < br + spec.box_rows; r += 1) {
+    for (let c = bc; c < bc + spec.box_cols; c += 1) {
       used.add(grid[r][c]);
     }
   }
-  return digits.filter((digit) => !used.has(digit));
+  return digits.slice(0,grid.length).filter((digit) => !used.has(digit));
 }
 
-function computeCandidates(grid: Grid): Record<string, number[]> {
+function computeCandidates(grid: Grid, spec: BoardSpec): Record<string, number[]> {
   const result: Record<string, number[]> = {};
-  for (let row = 0; row < 9; row += 1) {
-    for (let col = 0; col < 9; col += 1) {
-      result[cellKey(row, col)] = gridCandidates(grid, row, col);
+  for (let row = 0; row < grid.length; row += 1) {
+    for (let col = 0; col < grid.length; col += 1) {
+      result[cellKey(row, col)] = gridCandidates(spec,grid, row, col);
     }
   }
   return result;
 }
 
-function computeConflicts(grid: Grid): Set<string> {
+function computeConflicts(grid: Grid, spec: BoardSpec): Set<string> {
   const conflicts = new Set<string>();
   const addDuplicateConflicts = (cells: CellPosition[]) => {
     const byValue = new Map<number, CellPosition[]>();
@@ -72,15 +73,15 @@ function computeConflicts(grid: Grid): Set<string> {
     });
   };
 
-  for (let i = 0; i < 9; i += 1) {
-    addDuplicateConflicts(digits.map((col) => ({ row: i, col: col - 1 })));
-    addDuplicateConflicts(digits.map((row) => ({ row: row - 1, col: i })));
+  for (let i = 0; i < grid.length; i += 1) {
+    addDuplicateConflicts(digits.slice(0,grid.length).map((col) => ({ row: i, col: col - 1 })));
+    addDuplicateConflicts(digits.slice(0,grid.length).map((row) => ({ row: row - 1, col: i })));
   }
-  for (let br = 0; br < 3; br += 1) {
-    for (let bc = 0; bc < 3; bc += 1) {
+  for (let br = 0; br < grid.length/spec.box_rows; br += 1) {
+    for (let bc = 0; bc < grid.length/spec.box_cols; bc += 1) {
       const cells: CellPosition[] = [];
-      for (let r = br * 3; r < br * 3 + 3; r += 1) {
-        for (let c = bc * 3; c < bc * 3 + 3; c += 1) cells.push({ row: r, col: c });
+      for (let r = br * spec.box_rows; r < br * spec.box_rows + spec.box_rows; r += 1) {
+        for (let c = bc * spec.box_cols; c < bc * spec.box_cols + spec.box_cols; c += 1) cells.push({ row: r, col: c });
       }
       addDuplicateConflicts(cells);
     }
@@ -102,6 +103,7 @@ function uploadErrorKey(error: unknown): string {
 }
 
 export function useSudoku() {
+  const spec = ref<BoardSpec>({size:9,box_rows:3,box_cols:3});
   const grid = ref<Grid>(emptyGrid());
   const initialGrid = ref<Grid>(emptyGrid());
   const origins = reactive<Record<string, CellOrigin>>({});
@@ -120,8 +122,8 @@ export function useSudoku() {
   const imageUrl = ref<string | null>(null);
   let persistenceSuspended = false;
 
-  const candidates = computed(() => computeCandidates(grid.value));
-  const conflicts = computed(() => computeConflicts(grid.value));
+  const candidates = computed(() => computeCandidates(grid.value,spec.value));
+  const conflicts = computed(() => computeConflicts(grid.value,spec.value));
   const hasConflicts = computed(() => conflicts.value.size > 0);
   const canUndo = computed(() => historyCursor.value >= 0);
   const canRedo = computed(() => historyCursor.value < history.value.length - 1);
@@ -157,7 +159,7 @@ export function useSudoku() {
     errorMessage.value = "";
     statusKey.value = "status.uploading";
     try {
-      const response = await uploadImage(file);
+      const response = await uploadImage(file,spec.value.size);
       setGrid(response.grid);
       const nextOrigins: Record<string, CellOrigin> = {};
       response.grid.forEach((row, r) => row.forEach((value, c) => {
@@ -165,7 +167,7 @@ export function useSudoku() {
       }));
       setOrigins(nextOrigins);
       boardConfirmed.value = false;
-      initialGrid.value = emptyGrid();
+      initialGrid.value = emptyGrid(spec.value.size);
       history.value = [];
       historyCursor.value = -1;
       currentStep.value = null;
@@ -224,7 +226,7 @@ export function useSudoku() {
     statusKey.value = "status.deriving";
     const beforeGrid = cloneGrid(grid.value);
     try {
-      const result = await getNextStep(beforeGrid);
+      const result = await getNextStep(beforeGrid,spec.value);
       if (!result) {
         statusKey.value = "status.noStep";
         return;
@@ -239,7 +241,7 @@ export function useSudoku() {
         beforeGrid,
         cloneGrid(result.updatedGrid),
         origins,
-        computeCandidates(result.updatedGrid),
+        computeCandidates(result.updatedGrid,spec.value),
         result.step
       );
       history.value = [...activeHistory, entry];
@@ -262,7 +264,7 @@ export function useSudoku() {
     errorMessage.value = "";
     statusKey.value = "status.hinting";
     try {
-      hint.value = await getHintCell(grid.value, selectedCell.value.row, selectedCell.value.col);
+      hint.value = await getHintCell(grid.value, selectedCell.value.row, selectedCell.value.col,spec.value);
     } catch {
       errorMessage.value = "errors.requestFailed";
     } finally {
@@ -275,7 +277,7 @@ export function useSudoku() {
     errorMessage.value = "";
     statusKey.value = "status.solving";
     try {
-      const result = await solveGrid(grid.value);
+      const result = await solveGrid(grid.value,spec.value);
       if (!result.solution) {
         errorMessage.value = "errors.solveFailed";
         return;
@@ -332,8 +334,8 @@ export function useSudoku() {
   async function clearSession(): Promise<void> {
     persistenceSuspended = true;
     try {
-      setGrid(emptyGrid());
-      initialGrid.value = emptyGrid();
+      setGrid(emptyGrid(spec.value.size));
+      initialGrid.value = emptyGrid(spec.value.size);
       setOrigins({});
       boardConfirmed.value = false;
       selectedCell.value = null;
@@ -355,8 +357,9 @@ export function useSudoku() {
   }
 
   async function loadDemoPuzzle(): Promise<void> {
+    spec.value={size:9,box_rows:3,box_cols:3};
     setGrid(demoGrid);
-    initialGrid.value = emptyGrid();
+    initialGrid.value = emptyGrid(spec.value.size);
     const nextOrigins: Record<string, CellOrigin> = {};
     demoGrid.forEach((row, r) => row.forEach((value, c) => {
       if (value) nextOrigins[cellKey(r, c)] = "user";
@@ -380,6 +383,7 @@ export function useSudoku() {
   async function restore(): Promise<void> {
     const saved = loadSession();
     if (!saved) return;
+    if(saved.spec) spec.value=saved.spec;
     setGrid(saved.grid);
     initialGrid.value = saved.initialGrid;
     setOrigins(saved.origins);
@@ -403,6 +407,7 @@ export function useSudoku() {
     () => {
       if (persistenceSuspended) return;
       const session: PersistedSession = {
+        spec: spec.value,
         grid: grid.value,
         initialGrid: initialGrid.value,
         origins: { ...origins },
@@ -421,6 +426,8 @@ export function useSudoku() {
   );
 
   return {
+    spec,
+    async changeLayout(size:number, h:number) { await clearSession(); spec.value={size,box_rows:h,box_cols:size/h}; setGrid(emptyGrid(size)); initialGrid.value=emptyGrid(size); },
     grid,
     initialGrid,
     origins,

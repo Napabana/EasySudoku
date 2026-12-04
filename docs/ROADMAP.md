@@ -4,13 +4,13 @@
 
 ## P0：当前开发任务（Phase 1–2）
 
-- [ ] Phase 1：修复局部/全局候选、结论/规则验证、持续候选排除、无剧透提示及错误处理。
-- [ ] Phase 2A：统一 BoardSpec，支持标准 4×4（2×2 宫）、6×6（2×3/3×2 宫）和 9×9（3×3 宫）；Core、MCP、Skill、Web 手动输入与选定尺寸 OCR 共用拓扑，保留 9×9 兼容性。
-- [ ] Phase 2B：Naked Single、Hidden Single、Naked Pair、Pointing Pair/Triple、Claiming、Hidden Pair、Naked Triple、X-Wing。
-- [ ] Phase 2C：Y-Wing、Swordfish、Simple Coloring、XY-Chain、有限链型 AIC；每项提供结构化证据、独立验证、正反例及搜索预算。
+- [x] Phase 1：修复局部/全局候选、结论/规则验证、持续候选排除、无剧透提示及错误处理。
+- [x] Phase 2A：统一 BoardSpec，支持标准 4×4（2×2 宫）、6×6（2×3/3×2 宫）和 9×9（3×3 宫）；Core、MCP、Skill、Web 手动输入与选定尺寸 OCR 共用拓扑，保留 9×9 兼容性。
+- [x] Phase 2B：Naked Single、Hidden Single、Naked Pair、Pointing Pair/Triple、Claiming、Hidden Pair、Naked Triple、X-Wing。
+- [x] Phase 2C：Y-Wing、Swordfish、Simple Coloring、XY-Chain、有限链型 AIC；每项提供结构化证据、独立验证、正反例及搜索预算。
 - [ ] 四种布局至少 60 道唯一解题的确定性回归；独立参考验证、真实 MCP 安装、Web 与 CI 完整验收。
 
-唯一执行依据：[CODEX_PHASE_1_2.md](CODEX_PHASE_1_2.md)。以产品可用性、正确性和可靠教学为优先，不强制模型自主推理。以上均为待实施事项。
+唯一执行依据：[CODEX_PHASE_1_2.md](CODEX_PHASE_1_2.md)。以产品可用性、正确性和可靠教学为优先，不强制模型自主推理。本地证据见 [evaluation.md](evaluation.md)，CI 与线上 SHA 单独核验。
 
 ## P1：后续评估与发布
 

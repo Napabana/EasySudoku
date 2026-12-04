@@ -26,6 +26,15 @@ const currentLocale = computed({
   }
 });
 
+async function changeLayout(event:Event) {
+  const el=event.target as HTMLSelectElement;
+  const [size,h]=el.value.split("-").map(Number);
+  if (sudoku.grid.value.some(row=>row.some(Boolean)) && !window.confirm(t("app.replaceBoard"))) {
+    el.value=sudoku.spec.value.size+"-"+sudoku.spec.value.box_rows;
+    return;
+  }
+  await sudoku.changeLayout(size,h);
+}
 const targetCell = computed(() => sudoku.currentStep.value?.targetCell ?? null);
 const showBusyOverlay = computed(() => {
   return sudoku.busy.value && ["status.uploading", "status.solving"].includes(sudoku.statusKey.value);
@@ -166,6 +175,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", handleGlobalKeydown)
           <h1 class="text-2xl font-bold tracking-normal text-slate-950">{{ $t("app.title") }}</h1>
           <p class="mt-1 text-sm text-slate-500">{{ $t("app.subtitle") }}</p>
         </div>
+        <label>{{ t("app.layout") }} <select data-testid="layout" :disabled="sudoku.busy.value" :value="sudoku.spec.value.size+'-'+sudoku.spec.value.box_rows" @change="changeLayout"><option value="4-2">4×4 (2×2)</option><option value="6-2">6×6 (2×3)</option><option value="6-3">6×6 (3×2)</option><option value="9-3">9×9 (3×3)</option></select></label>
         <LanguageSelector v-model="currentLocale" compact />
       </div>
     </header>
@@ -182,7 +192,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", handleGlobalKeydown)
           </div>
         </div>
         <SudokuBoard
-          :grid="sudoku.grid.value"
+          :box-rows="sudoku.spec.value.box_rows" :box-cols="sudoku.spec.value.box_cols" :grid="sudoku.grid.value"
           :origins="sudoku.origins"
           :selected-cell="sudoku.selectedCell.value"
           :target-cell="targetCell"
@@ -206,7 +216,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", handleGlobalKeydown)
           :can-redo="sudoku.canRedo.value"
           :uploaded-image="sudoku.uploadedImage.value"
           :status-key="sudoku.statusKey.value"
-          :filled-cells="filledCells"
+          :total-cells="sudoku.spec.value.size ** 2" :filled-cells="filledCells"
           :current-step="currentHistoryStep"
           :total-steps="totalHistorySteps"
           :difficulty-reached="difficultyReached"

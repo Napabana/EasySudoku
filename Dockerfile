@@ -14,7 +14,7 @@ ARG GIT_COMMIT=""
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     ALLOW_LEGACY_FRONTEND=0 \
-    APP_VERSION=0.3.0 \
+    APP_VERSION=0.4.0 \
     GIT_COMMIT=${GIT_COMMIT}
 
 WORKDIR /app
@@ -28,7 +28,7 @@ COPY requirements.txt ./
 RUN --mount=type=cache,target=/root/.cache/pip python -m pip install "pip>=25.2" \
     && python -m pip install --resume-retries 10 -r requirements.txt
 
-COPY main.py sudoku_core.py smt_engine.py heuristic_engine.py vision.py ./
+COPY main.py board.py logic.py chains.py sudoku_core.py smt_engine.py heuristic_engine.py vision.py ./
 COPY models ./models
 COPY templates ./templates
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist

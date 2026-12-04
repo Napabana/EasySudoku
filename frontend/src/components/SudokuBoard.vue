@@ -6,6 +6,8 @@ import type { CellOrigin, CellPosition, Grid } from "../types/sudoku";
 
 const props = defineProps<{
   grid: Grid;
+  boxRows: number;
+  boxCols: number;
   origins: Record<string, CellOrigin>;
   selectedCell: CellPosition | null;
   targetCell: CellPosition | null;
@@ -42,8 +44,8 @@ function isRelated(row: number, col: number): boolean {
 
 function isSameBox(row: number, col: number): boolean {
   if (!props.selectedCell) return false;
-  return Math.floor(props.selectedCell.row / 3) === Math.floor(row / 3)
-    && Math.floor(props.selectedCell.col / 3) === Math.floor(col / 3);
+  return Math.floor(props.selectedCell.row / props.boxRows) === Math.floor(row / props.boxRows)
+    && Math.floor(props.selectedCell.col / props.boxCols) === Math.floor(col / props.boxCols);
 }
 
 function isSameValue(row: number, col: number): boolean {
@@ -67,12 +69,12 @@ async function focusCell(row: number, col: number): Promise<void> {
 
 <template>
   <div data-testid="sudoku-board" class="mx-auto w-full max-w-[min(92vw,620px)] lg:max-w-[min(100%,calc(100dvh-170px))]">
-    <div class="grid aspect-square grid-cols-9 overflow-hidden rounded border-2 border-slate-800 bg-white shadow-sm">
+    <div :style="{gridTemplateColumns: `repeat(${grid.length},minmax(0,1fr))`}" class="grid aspect-square overflow-hidden rounded border-2 border-slate-800 bg-white shadow-sm">
       <template v-for="{ row, rowIndex } in rows" :key="rowIndex">
         <SudokuCell
           v-for="(value, colIndex) in row"
           :key="`${rowIndex}-${colIndex}`"
-          :row="rowIndex"
+          :size="grid.length" :box-rows="boxRows" :box-cols="boxCols" :row="rowIndex"
           :col="colIndex"
           :value="value"
           :origin="originAt(rowIndex, colIndex)"

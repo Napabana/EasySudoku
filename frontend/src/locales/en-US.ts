@@ -1,5 +1,6 @@
 export default {
   app: {
+    layout: "Board layout", replaceBoard: "Replace the current puzzle?",
     title: "EasySudoku",
     subtitle: "An explainable Sudoku tutor with photo recognition",
     languageFirst: "Choose a language to start",
@@ -113,6 +114,7 @@ export default {
     target: "Current target"
   },
   rules: {
+    naked_single: "Naked Single",
     hiddenSingle: "Hidden Single",
     nakedPair: "Naked Pair",
     smtVerification: "Advanced deduction / SMT verification",
@@ -125,6 +127,7 @@ export default {
     smt: "SMT"
   },
   explanations: {
+    naked_single: "Only one candidate remains in cell ({row},{col}): {value}.",
     intro: "Select an empty cell to inspect candidates, or use “Next step” to start.",
     hiddenSingle: "In the related row, column, or box, cell ({row},{col}) is the only place for {value}.",
     nakedPair: "After the naked-pair elimination, cell ({row},{col}) has only candidate {value}.",

@@ -24,7 +24,7 @@ flowchart LR
 | Vue frontend | input, correction, confirmation, localized explanation, history, recovery | invent a solution |
 | OpenCV/ONNX | detect the puzzle and transcribe visible digits locally | decide which missing digit is logically valid |
 | Candidate computation | remove values already used in the row, column, or box | replace the SMT model |
-| Human-rule engine | prefer explainable Hidden Single and Naked Pair deductions | guess when a rule is unavailable |
+| Human-rule engine | generate 13 kinds of placement/elimination witnesses from verified marks | guess when a rule is unavailable |
 | Z3 engine | enforce domains and row/column/box uniqueness; verify alternatives through UNSAT | generate prose with an LLM |
 | Structured step adapter | preserve machine-readable rule, target, candidate changes, and verification type | change the solved value |
 | Browser persistence | restore the current session and uploaded image locally | upload state to a remote account |
@@ -42,4 +42,6 @@ The Vue client uses `/upload`, `/next-step`, `/hint-cell`, and `/solve`. `/next-
 Production serves `frontend/dist/index.html`. A missing build is a deployment error with an explicit instruction to run the frontend build. The legacy `templates/index.html` remains available only when `ALLOW_LEGACY_FRONTEND=1` is deliberately configured. Unknown API-like paths must remain JSON 404 responses instead of being swallowed by the SPA fallback.
 
 ## Local Agent tools
-Vue calls FastAPI. FastAPI and the STDIO adapter call sudoku_core.py, which delegates candidate explanations and teaching rules to the existing engines. Core checks a satisfiable starting board and searches for a counterexample to each proposed conclusion. Uniqueness uses one blocking clause after the first model. Rule evidence uses local pencil marks. The Tutor Skill guides conversation, with optional tool access.
+Vue calls FastAPI. FastAPI and the STDIO adapter call sudoku_core.py, which uses board.py for topology and Z3, logic.py for human rules, and chains.py for bounded graph searches. Core checks a satisfiable starting board and searches for a counterexample to each proposed conclusion. Uniqueness uses one blocking clause after the first model. Rule evidence uses local pencil marks. The Tutor Skill guides conversation, with optional tool access.
+
+The same BoardSpec binds rows, columns, boxes, peers and digit domains to every request. The Web OCR adapter takes the selected side length. Square cell extraction is independent of which direction contains the long box edge. The Web projects the shared step contract onto verified placements, retains local session history and calls global analysis for a selected cell. The MCP passes complete candidate states and multi-target elimination witnesses. Its single worker serializes Z3 requests outside the STDIO event loop.

@@ -1,3 +1,4 @@
+import type { BoardSpec } from "../types/sudoku";
 import type { BackendDeductionStep, DeductionStep, Grid, HintResult, LegacyStepResponse } from "../types/sudoku";
 
 export class SudokuApiError extends Error {
@@ -147,18 +148,18 @@ async function parseJson<T>(response: Response): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export async function uploadImage(file: File): Promise<UploadResponse> {
+export async function uploadImage(file: File, size = 9): Promise<UploadResponse> {
   const body = new FormData();
   body.append("file", file);
-  const response = await fetch("/upload", { method: "POST", body });
+  const response = await fetch(size === 9 ? "/upload" : `/upload?size=${size}`, { method: "POST", body });
   return parseJson<UploadResponse>(response);
 }
 
-export async function getNextStep(grid: Grid): Promise<{ step: DeductionStep; updatedGrid: Grid } | null> {
+export async function getNextStep(grid: Grid, spec?: BoardSpec): Promise<{ step: DeductionStep; updatedGrid: Grid } | null> {
   const response = await fetch("/next-step", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ grid })
+    body: JSON.stringify({ grid, spec })
   });
   const data = await parseJson<LegacyStepResponse | null>(response);
   if (!data) return null;
@@ -170,20 +171,20 @@ export async function getNextStep(grid: Grid): Promise<{ step: DeductionStep; up
   };
 }
 
-export async function getHintCell(grid: Grid, row: number, col: number): Promise<HintResult> {
+export async function getHintCell(grid: Grid, row: number, col: number, spec?: BoardSpec): Promise<HintResult> {
   const response = await fetch("/hint-cell", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ grid, row, col })
+    body: JSON.stringify({ grid, row, col, spec })
   });
   return parseJson<HintResult>(response);
 }
 
-export async function solveGrid(grid: Grid): Promise<SolveResponse> {
+export async function solveGrid(grid: Grid, spec?: BoardSpec): Promise<SolveResponse> {
   const response = await fetch("/solve", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ grid })
+    body: JSON.stringify({ grid, spec })
   });
   return parseJson<SolveResponse>(response);
 }

@@ -36,3 +36,18 @@ Codex app-server initialize + skills/list 在本仓库实际发现四个 easysud
 实现提交 [7904a01](https://github.com/Napabana/EasySudoku/commit/7904a01b4f33aa85358981071d4021988c1e9ff6) 已通过 Napabana SSH 普通推送至 main。commit 作者与提交者均为 Napabana。发布后，使用 README 的 uvx --from git+https://github.com/Napabana/EasySudoku.git easysudoku-mcp 启动远端源码，实际解析到 7904a01，五工具协议测试通过。[GitHub Actions #6](https://github.com/Napabana/EasySudoku/actions/runs/47306789330) 最终为 success，含生产镜像及健康检查。
 
 Render 首页、/health、/version 均返回 200，健康状态 ok，/version.git_commit 与实现提交完全相同。线上 application_version 为 0.2.0，本地生产镜像和 MCP 包为 0.3.0。代码允许 APP_VERSION 环境变量覆盖默认值，未检查 Dashboard 中的实际变量配置。此次线上 SHA 在 Actions 完结前已可见，因此无法确认现有服务启用了 After CI Checks Pass；该开关位于 Render 服务设置。本次功能交付与本地、远端验收完成。
+
+## 0.4 开发 · d68a987
+2026-12-05，main 从 5dd8524 安全快进，无已跟踪改动。Python 3.12.0、Z3 4.16.0、MCP SDK 1.26.0、Node 24.22.1。旧 test_core 四组通过。单次 demo R1C3 旧接口 0.545 秒、JSON 3006 字节，仅返回 [4]；下一步 verified=true 而 rule_valid=null。新 test_phase_contract 在旧版确认失败。
+Phase 1：局部/全局分离、显式状态重验、反命题证明、结构化规则证据及 hint 模式已接入 Core/MCP。python -m unittest test_core test_phase_contract 五组通过；原 test_api.py 六项通过。Web hint 显式请求 global。下一步核对四种布局、OCR 与持久化。
+
+Phase 2A：新增 board.py 拓扑与统一 Z3 编码；四种布局的 test_layouts.py 通过（API 求解、单步、候选、OCR、状态隔离）。原 test_demo.py 通过。密集合成图发现固定裁边截断 7 的上横，改为从格边缘灰度投影定位网格线后四种布局均完整匹配。Vue 类型检查通过。后续浏览器和 STDIO 全流程在集成阶段验证。
+
+Phase 2B：logic.py 已按顺序实现八类规则，examples/rule_cases.json 保存固定种子 2806 的合法题面和结构化证据。test_techniques.py 的八类正例各经独立 MRV 反例查询，并验证两种错误证据被拒绝，通过。下一步高级链。
+
+Phase 2C：五类高级规则、共轭着色与有限 AIC 逐跳重放已接入。额外的 108 个按布局和方向固定的见证，连同首批 13 例，均通过 test_techniques 独立搜索、Z3 证明及错误证据检查。四种布局均有全部 13 类的真实正例。完整固定语料 60 题 × 2 模式回放通过；见 evaluation.md。进入最终工程验收。
+
+本地集成：test_phase1/2/3、demo、API 六项、test_core 四项及新增布局/证据/语义六组全部通过，示例题 51 步还原。真实 STDIO 四种布局各调用五工具，独立 wheel 安装与 stdout 检查通过，安装环境 MCP 1.30.0，未安装 FastAPI/OpenCV。项目环境 MCP 1.26.0；四个 Skill manifest 检查通过。TypeScript、Vite 生产构建通过；Playwright 初次移动端关闭浏览器失败一项，补充提示、撤销、完整求解和旧会话测试后，单 worker 完整 28/28。Docker 镜像实测 healthy、0.4.0，首页、示例图片上传及求解通过。依赖审计 6 moderate、12 high，保留锁文件。远端提交与部署待核验。
+最终兼容性复查保留了旧 get_cell_candidates 的 witnessed 关键字，并始终重新验证；全盘 global 查询在已证唯一解时复用该解，空标准盘使用数字置换对称性。重新构建的镜像 healthy、0.4.0，直接对该容器执行 Playwright 28/28（1.4 分钟）。最终 sdist/wheel 和新环境 STDIO（含超时）通过。Codex app-server 的 skills/list 在仓库实际发现四个项目 Skill。暂存差异空白与凭据模式检查通过，wheel 元数据仅声明 mcp 与 z3-solver，无 OCR 权重。
+
+最终源码重新运行 test_replay.py，120/120 回放全部完成，evaluation.md 已更新为此次全程计时。README 的 uvx 本地源码安装入口也通过真实 STDIO 全套检查。

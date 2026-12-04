@@ -10,6 +10,7 @@ defineProps<{
   canRedo: boolean;
   uploadedImage: UploadedImageMeta | null;
   statusKey: string;
+  totalCells: number;
   filledCells: number;
   currentStep: number;
   totalSteps: number;
@@ -62,7 +63,7 @@ const emit = defineEmits<{
       </div>
       <dl class="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
         <dt class="text-slate-500">{{ $t("statusPanel.filledCells") }}</dt>
-        <dd class="text-right font-semibold text-slate-800">{{ filledCells }} / 81</dd>
+        <dd class="text-right font-semibold text-slate-800">{{ filledCells }} / {{ totalCells }}</dd>
         <dt class="text-slate-500">{{ $t("statusPanel.currentStep") }}</dt>
         <dd class="text-right font-semibold text-slate-800">{{ currentStep }} / {{ totalSteps }}</dd>
         <dt class="text-slate-500">{{ $t("statusPanel.difficultyReached") }}</dt>

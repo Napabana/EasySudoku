@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+MCP candidate queries now default to local pencil marks. Request global mode for previous results. Added explicit candidate state, pure eliminations, hint-only responses and separate conclusion/rule proofs. Web, MCP and Tutor now support four standard layouts. Added eight basic/intermediate and five advanced rule families with an independent test oracle, multi-layout OCR, browser persistence and a bounded AIC search. Source and wheel installs retain the local STDIO entry point.
+
 ## 0.3.0
 
 ### Added
