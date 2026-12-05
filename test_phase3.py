@@ -35,6 +35,19 @@ def test_vision_with_test_image():
     print("PASS: cell extraction works on synthetic image")
 
 
+def test_faint_border_is_not_a_one():
+    import cv2
+    import numpy as np
+    from vision import _extract_cells, _recognize_digit
+
+    board = np.full((400, 400, 3), 245, dtype=np.uint8)
+    cv2.line(board, (1, 0), (2, 99), (160, 160, 160), 2, cv2.LINE_AA)
+    cv2.putText(board, "1", (130, 72), cv2.FONT_HERSHEY_SIMPLEX, 2, (20, 20, 20), 4)
+    cells = _extract_cells(board, size=4)
+    assert [_recognize_digit(cell) for cell in cells[0]] == [0, 1, 0, 0]
+    print("PASS: faint grid edge stays blank and neighboring clue 1 survives")
+
+
 def test_order_points():
     """Test the point ordering utility."""
     import numpy as np
@@ -60,5 +73,6 @@ def test_order_points():
 if __name__ == "__main__":
     test_vision_import()
     test_vision_with_test_image()
+    test_faint_border_is_not_a_one()
     test_order_points()
     print("\nAll Phase 3 tests passed!")

@@ -63,3 +63,5 @@ Phase 2C：五类高级规则、共轭着色与有限 AIC 逐跳重放已接入�
 Render 随后完成切换。首页 HTTP 200，/health=ok，/version.git_commit 与 f0141dd 完整 SHA 相同。在线中文页面依次选择四种宫布局，渲染 16、36、36、81 格；在线 4×4 下一步返回 R1C1=1，完整解逐格正确。/version.version 与 /health.application_version 仍为 0.2.0，源码默认值、已测本地镜像与 wheel 均为 0.4.0。未读取或修改 Render Dashboard 配置。实际部署以 SHA 和功能验证为准。
 
 Phase 1、2A、2B、2C 及工程验收完成。后续工作为真实照片评估、依赖审计跟踪和独立的 Agent 评估计划。本轮没有付费模型实验或包目录发布。
+
+2026-12-05 本地 OCR 修复：sudo-difficult.jpg 中浅色、倾斜格线被误判成线索，复现时 59 个空格有 25 个误填。切格保留小幅内缩边距后，经 /upload 原图对照 81/81，22 个线索、59 个空格均正确。已添加浅色格线与相邻真实 1 的回归用例。

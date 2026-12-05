@@ -63,7 +63,7 @@ def _warp_perspective(image: np.ndarray, pts: np.ndarray, size: int = 900) -> np
 
 
 def _extract_cells(warped: np.ndarray, size: int = 9) -> list[list[np.ndarray]]:
-    """Split the warped image into 81 individual cell images."""
+    """Split the warped board into cells and trim their grid lines."""
     cell_h = warped.shape[0] // size
     cell_w = warped.shape[1] // size
     cells = []
@@ -78,8 +78,14 @@ def _extract_cells(warped: np.ndarray, size: int = 9) -> list[list[np.ndarray]]:
             def bounds(profile):
                 first = np.flatnonzero(profile[:margin] > .60)
                 last = np.flatnonzero(profile[-margin:] > .60)
-                return (int(first[-1])+1 if first.size else 0,
-                        len(profile)-margin+int(last[0]) if last.size else len(profile))
+                start = int(first[-1]) + 1 if first.size else 0
+                end = len(profile) - min(margin, len(profile)) + int(last[0]) if last.size else len(profile)
+                # Faint or tilted grid strokes can extend past the detected line.
+                # Keep this inset small so it leaves real digit strokes intact.
+                if end <= start:
+                    start, end = 0, len(profile)
+                inset = min(round(len(profile) * 0.03), 3, (end - start) // 3)
+                return start + inset, end - inset
             top,bottom = bounds(dark.mean(axis=1))
             left,right = bounds(dark.mean(axis=0))
             cell = tile[top:bottom,left:right]
