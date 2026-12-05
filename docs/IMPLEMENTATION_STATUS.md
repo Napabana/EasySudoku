@@ -65,3 +65,9 @@ Render 随后完成切换。首页 HTTP 200，/health=ok，/version.git_commit �
 Phase 1、2A、2B、2C 及工程验收完成。后续工作为真实照片评估、依赖审计跟踪和独立的 Agent 评估计划。本轮没有付费模型实验或包目录发布。
 
 2026-12-05 本地 OCR 修复：sudo-difficult.jpg 中浅色、倾斜格线被误判成线索，复现时 59 个空格有 25 个误填。切格保留小幅内缩边距后，经 /upload 原图对照 81/81，22 个线索、59 个空格均正确。已添加浅色格线与相邻真实 1 的回归用例。
+
+## 2026-12-05 Agent Evaluation Harness
+
+依据 GitHub main 的评测规范 9507afb，构建 WSL 独立 OAuth / HOME、原生 Codex CLI 0.159.2、命名 MCP Profile、独立 MRV 与八种规则证据判分、逐条 Trace 和统计。设置 gpt-6-luna / low。Codex 客户端四组实测发现与设计一致，仅 B/D 有 Tutor，仅 C/D 有全部五工具，四组均有相同的五个内置 Skills。MCP 0.4.0 安装模块摘要与源码匹配，SDK 1.30.0。运行目录在 WSL，仓库不含认证信息、逐条输出或原始轨迹。
+
+WSL unittest 12/12、Ruff 通过，PowerShell 入口实际 dry-run 120 项（48 教学、24 完整解、48 验证），每组 30。冻结数据的 60 个独立题面均经 MRV 确认为唯一解；Core-only 30 题 30/30。新版独立 OAuth 的登录状态尚为 Not logged in。待同一 ChatGPT 账号完成一次独立登录后，先运行四组真实 smoke、仅提交脱敏汇总。旧本地草案调试的 8 个订阅 episode 使用了临时登录副本，全部排除。完整 Pilot 未启动。

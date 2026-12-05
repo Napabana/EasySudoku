@@ -56,4 +56,9 @@ dev_log.md
 
 /build/
 /dist/
+/evals/results/
+/evals/traces/
+/evals/.local/
+/evals/workspaces/
+auth.json
 /*.egg-info/

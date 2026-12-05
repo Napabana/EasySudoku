@@ -1,0 +1,6 @@
+{
+  "A": {"skill": false, "mcp": false},
+  "B": {"skill": true, "mcp": false},
+  "C": {"skill": false, "mcp": true},
+  "D": {"skill": true, "mcp": true}
+}

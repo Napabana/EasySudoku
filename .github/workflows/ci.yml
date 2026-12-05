@@ -34,6 +34,11 @@ jobs:
           python test_demo.py
           python test_api.py
 
+      - name: Verify offline evaluation harness
+        run: |
+          python -m unittest -v evals.test_harness
+          python -m evals.run --suite pilot --dry-run
+
       - name: Verify shared Core, installable MCP and Skills
         run: |
           python -m pip install build pyyaml .

@@ -89,3 +89,20 @@ Each of the four layouts has a positive example for **all 13** families in examp
 Demo R1C3 single-call observations with JSON encoded in UTF-8: old default 0.545 s / 3,006 bytes; current local 0.124 s / 245 bytes; explicit global 0.112 s / 240 bytes. The older result included elimination explanations. These observations compare different payload contracts and do not establish throughput or percentiles.
 
 Four synthetic OCR inputs matched exactly through FastAPI. The Playwright suite ran desktop Chromium and a mobile viewport, including both 6×6 orientations, manual entry, invalid digit rejection, layout-switch cancellation, selected-cell hints, step, complete solution, history, refresh and legacy 9×9 session migration. All 28 tests passed serially. The first two-worker run had one Chromium shutdown error. npm audit reported 6 moderate and 12 high advisories in the locked dependency tree. No real-photo accuracy or model evaluation was measured.
+
+## 2026-12-05 Codex Agent Harness
+
+[可复现命令及协议](../evals/README.md) · [冻结要求](AGENT_EVALUATION_PLAN.md)
+
+| 检查 | 实测结果 |
+| --- | --- |
+| WSL 离线测试 | 12/12 通过，涵盖 4 种布局、八种具名规则的独立正反证据、异常声明、真实子进程 mock、超时、报告及 resume |
+| 四组客户端发现预检 | A 无 Tutor/MCP，B 仅 Tutor，C 仅五个本地 MCP 工具，D 两者都有。五个系统 Skills 在各组一致 |
+| CLI / 运行环境 | Codex CLI 0.159.2，WSL x86_64，独立 OAuth HOME；请求模型 gpt-6-luna，推理强度 low |
+| MCP | 项目 wheel 0.4.0，SDK 1.30.0；STDIO schema SHA-256 为 3a4edef413c573f511e81977fc331bb452f7fc2f2fc98c153694aa9c5a09de24 |
+| 120-episode Pilot dry-run | A/B/C/D 各 30，T1 48、T2 24、T3 48，调度种子 20261205，零模型调用 |
+| 参考对照 | 60 个生成题全部经独立 MRV 验证唯一；Core-only 30 道 9×9 完整解经独立判分 30/30 |
+| 正式 Smoke | **NOT RUN**。专用环境需用户完成首次 OAuth 登录。此前两批各四次 CLI 订阅调试基于旧草案，认证方式不符合 9507afb，排除全部结果 |
+| 完整 Pilot | **NOT RUN**。须显式启动，订阅实际美元成本不可用 |
+
+未据此作模型效果、提速或教学质量的比较。公共仓库只记录脱敏汇总。
