@@ -159,6 +159,7 @@ approval_policy = "never"
 default_permissions = "episode"
 [features]
 memories = false
+apps = false
 [memories]
 use_memories = false
 generate_memories = false
