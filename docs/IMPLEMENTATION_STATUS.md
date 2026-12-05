@@ -70,4 +70,6 @@ Phase 1、2A、2B、2C 及工程验收完成。后续工作为真实照片评估
 
 依据 GitHub main 的评测规范 9507afb，构建 WSL 独立 OAuth / HOME、原生 Codex CLI 0.159.2、命名 MCP Profile、独立 MRV 与八种规则证据判分、逐条 Trace 和统计。设置 gpt-6-luna / low。Codex 客户端四组实测发现与设计一致，仅 B/D 有 Tutor，仅 C/D 有全部五工具，四组均有相同的五个内置 Skills。MCP 0.4.0 安装模块摘要与源码匹配，SDK 1.30.0。运行目录在 WSL，仓库不含认证信息、逐条输出或原始轨迹。
 
-WSL unittest 12/12、Ruff 通过，PowerShell 入口实际 dry-run 120 项（48 教学、24 完整解、48 验证），每组 30。冻结数据的 60 个独立题面均经 MRV 确认为唯一解；Core-only 30 题 30/30。新版独立 OAuth 的登录状态尚为 Not logged in。待同一 ChatGPT 账号完成一次独立登录后，先运行四组真实 smoke、仅提交脱敏汇总。旧本地草案调试的 8 个订阅 episode 使用了临时登录副本，全部排除。完整 Pilot 未启动。
+WSL unittest 12/12、Ruff 通过，PowerShell 入口实际 dry-run 120 项（48 教学、24 完整解、48 验证），每组 30。冻结数据的 60 个独立题面均经 MRV 确认为唯一解；Core-only 30 题 30/30。旧本地草案调试的 8 个订阅 episode 使用了临时登录副本，全部排除。
+
+独立 OAuth 登录后，预检拦截了账号自动加载的连接器。提交 3334474 关闭评测配置的 apps，重新核对 A/B/C/D 工具与 Skill 清单，WSL 离线回归 12/12 通过。正式运行 `smoke-luna-frozen-01` 用 gpt-6-luna / low 完成 4/4 个 episode，零超时、零重试。独立复核 2/4 正确：A 错 18 格，B 误报无解，C/D 均用原生 Python 得到唯一解。实际 MCP 调用为 0。详见[分组结果](evaluation.md#四组正式-smoke)。完整 Pilot 未启动。

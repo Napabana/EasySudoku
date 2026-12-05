@@ -102,7 +102,18 @@ Four synthetic OCR inputs matched exactly through FastAPI. The Playwright suite 
 | MCP | 项目 wheel 0.4.0，SDK 1.30.0；STDIO schema SHA-256 为 3a4edef413c573f511e81977fc331bb452f7fc2f2fc98c153694aa9c5a09de24 |
 | 120-episode Pilot dry-run | A/B/C/D 各 30，T1 48、T2 24、T3 48，调度种子 20261205，零模型调用 |
 | 参考对照 | 60 个生成题全部经独立 MRV 验证唯一；Core-only 30 道 9×9 完整解经独立判分 30/30 |
-| 正式 Smoke | **NOT RUN**。专用环境需用户完成首次 OAuth 登录。此前两批各四次 CLI 订阅调试基于旧草案，认证方式不符合 9507afb，排除全部结果 |
+| 正式 Smoke | 独立 OAuth 登录后，四组首次尝试均正常完成，独立判分 2/4 正确，详见下表。早期两批调试共 8 个 episode 排除在统计之外 |
 | 完整 Pilot | **NOT RUN**。须显式启动，订阅实际美元成本不可用 |
 
-未据此作模型效果、提速或教学质量的比较。公共仓库只记录脱敏汇总。
+### 四组正式 Smoke
+
+运行 `./evals/run-wsl.ps1 -Suite smoke -RunId smoke-luna-frozen-01 -Budget 4`。冻结提交为 [3334474](https://github.com/Napabana/EasySudoku/commit/3334474d4b7de83fc53a6b23b652b250c218a7cd)。登录后首次预检发现账号连接器，在模型调用前停止。评测专用配置关闭 apps 后，客户端实际工具与四组设计一致。使用 ChatGPT 订阅、Codex CLI 0.159.2、`gpt-6-luna`、`low`，串行顺序为 A、C、B、D。四组收到相同 prompt 与唯一解 9×9 题 `9-3x3-easy-01`。
+
+| 组别 | 最终回答与独立 MRV 判分 | 实际工具调用 | 端到端秒数 | 输入 token | 输出 token |
+| --- | --- | --- | ---: | ---: | ---: |
+| A · 原生 Codex | 错误。保留原线索，填满后有 18 格与唯一解不同 | 0 | 13.235 | 12,680 | 171 |
+| B · Tutor Skill | 错误。返回 `unsatisfiable` | 0 | 8.364 | 13,120 | 15 |
+| C · MCP | 正确，81/81 格匹配 | 原生 shell 执行 Python 1 次 | 21.810 | 27,602 | 585 |
+| D · Tutor Skill + MCP | 正确，81/81 格匹配 | 原生 shell 执行 Python 1 次 | 22.169 | 32,913 | 564 |
+
+四份最终回答均与事件记录一致。无超时、无重试，CLI 合计报告输入 86,315、输出 1,335 token，实际美元费用不可用。C/D 都成功发现五个 EasySudoku 工具，实际 MCP 调用数为 0。B/D 均发现 Tutor Skill，轨迹未观察到读取其文件，激活状态记为 unknown。该 Smoke 只覆盖一道完整求解题；无法从中估计 MCP、Skill 或教学效果的收益。原始 Trace 与逐题输出仅保留在本机 WSL 的运行目录。
